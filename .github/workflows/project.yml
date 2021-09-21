@@ -12,6 +12,6 @@ jobs:
 
     steps:
       - run: |
-          gh pr edit ${{ github.event.pull_request.url }} --add-project 'Code Review'
+          gh pr edit ${{ github.event.pull_request.html_url }} --add-project 'Code Review'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

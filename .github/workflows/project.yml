@@ -1,0 +1,15 @@
+name: Project
+on:
+  pull_request:
+    branches:
+      - main
+      - 'release/**'
+
+jobs:
+  project:
+    name: Project
+    runs-on: ubuntu-18.04
+
+    steps:
+      - run: |
+          gh pr edit -R ${{ github.event.pull_request.repository.full_name }} ${{ github.event.pull_request.number }} --add-project 'Code Review'

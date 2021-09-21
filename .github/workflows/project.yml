@@ -12,4 +12,4 @@ jobs:
 
     steps:
       - run: |
-          gh pr edit -R ${{ github.event.pull_request.repository.full_name }} ${{ github.event.pull_request.number }} --add-project 'Code Review'
+          gh pr edit -R ${{ github.repository }} ${{ github.event.pull_request.number }} --add-project 'Code Review'

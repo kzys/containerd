@@ -1,0 +1,529 @@
+<!doctype html>
+<html class="no-js">
+  <head><meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <meta name="color-scheme" content="light dark"><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
+<link rel="index" title="Index" href="genindex.html" /><link rel="search" title="Search" href="search.html" />
+
+    <meta name="generator" content="sphinx-4.4.0, furo 2022.03.04"/>
+        <title>containerd Plugins - containerd documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?digest=935aa2abcc5c1da4283d1dc201fb1f0add16d23a" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?digest=25ceb02ed1c46dc30f2321ff83e92799f69dfdb9" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f8f8f8;
+  --color-code-foreground: black;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-half" viewBox="0 0 24 24">
+    <title>Auto light/dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-shadow">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M13 12h5" />
+      <path d="M13 15h4" />
+      <path d="M13 18h1" />
+      <path d="M13 9h4" />
+      <path d="M13 6h1" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc">
+<label class="overlay sidebar-overlay" for="__navigation">
+  <div class="visually-hidden">Hide navigation sidebar</div>
+</label>
+<label class="overlay toc-overlay" for="__toc">
+  <div class="visually-hidden">Hide table of contents sidebar</div>
+</label>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <div class="visually-hidden">Toggle site navigation sidebar</div>
+        <i class="icon"><svg><use href="#svg-menu"></use></svg></i>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="index.html"><div class="brand">containerd  documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle">
+          <div class="visually-hidden">Toggle Light / Dark / Auto color theme</div>
+          <svg class="theme-icon-when-auto"><use href="#svg-sun-half"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <div class="visually-hidden">Toggle table of contents sidebar</div>
+        <i class="icon"><svg><use href="#svg-toc"></use></svg></i>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="index.html">
+  
+  
+  <span class="sidebar-brand-text">containerd  documentation</span>
+  
+</a><form class="sidebar-search-container" method="get" action="search.html" role="search">
+  <input class="sidebar-search" placeholder=Search name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="ops.html">containerd for Ops and Admins</a></li>
+<li class="toctree-l1"><a class="reference internal" href="content-flow.html">Content Flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="garbage-collection.html">Garbage Collection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="hosts.html">Registry Configuration - Introduction</a></li>
+<li class="toctree-l1"><a class="reference internal" href="hosts.html#registry-configuration-examples">Registry Configuration - Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="hosts.html#hosts-toml-content-description-detail">hosts.toml Content Description - Detail</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Advanced</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="namespaces.html">containerd Namespaces and Multi-Tenancy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="remote-snapshotter.html">Remote Snapshotter</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tracing.html">Tracing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rootless.html">Running containerd as a non-root user</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Developing containerd client</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting started with containerd</a></li>
+<li class="toctree-l1"><a class="reference internal" href="client-opts.html">Client options</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">CRI</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cri/config.html">CRI Plugin Config Guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cri/crictl.html">CRICTL User Guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cri/decryption.html">Configure Image Decryption</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cri/installation.html">Install Containerd with Release Tarball</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cri/proposal.html">Containerd CRI Integration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cri/registry.html">Configure Image Registry</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cri/testing.html">CRI Plugin Testing Guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cri/architecture.html">Architecture of The CRI Plugin</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container"><div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle">
+              <div class="visually-hidden">Toggle Light / Dark / Auto color theme</div>
+              <svg class="theme-icon-when-auto"><use href="#svg-sun-half"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <div class="visually-hidden">Toggle table of contents sidebar</div>
+            <i class="icon"><svg><use href="#svg-toc"></use></svg></i>
+          </label>
+        </div>
+        <article role="main">
+          <section id="containerd-plugins">
+<h1>containerd Plugins<a class="headerlink" href="#containerd-plugins" title="Permalink to this headline">#</a></h1>
+<p>containerd supports extending its functionality using most of its defined
+interfaces. This includes using a customized runtime, snapshotter, content
+store, and even adding gRPC interfaces.</p>
+<section id="smart-client-model">
+<h2>Smart Client Model<a class="headerlink" href="#smart-client-model" title="Permalink to this headline">#</a></h2>
+<p>containerd has a smart client architecture, meaning any functionality which is
+not required by the daemon is done by the client. This includes most high
+level interactions such as creating a container’s specification, interacting
+with an image registry, or loading an image from tar. containerd’s Go client
+gives a user access to many points of extensions from creating their own
+options on container creation to resolving image registry names.</p>
+<p>See <a class="reference external" href="https://godoc.org/github.com/containerd/containerd">containerd’s Go documentation</a></p>
+</section>
+<section id="external-plugins">
+<h2>External Plugins<a class="headerlink" href="#external-plugins" title="Permalink to this headline">#</a></h2>
+<p>External plugins allow extending containerd’s functionality using an officially
+released version of containerd without needing to recompile the daemon to add a
+plugin.</p>
+<p>containerd allows extensions through two methods:</p>
+<ul class="simple">
+<li><p>via a binary available in containerd’s PATH</p></li>
+<li><p>by configuring containerd to proxy to another gRPC service</p></li>
+</ul>
+<section id="v2-runtimes">
+<h3>V2 Runtimes<a class="headerlink" href="#v2-runtimes" title="Permalink to this headline">#</a></h3>
+<p>The runtime v2 interface allows resolving runtimes to binaries on the system.
+These binaries are used to start the shim process for containerd and allows
+containerd to manage those containers using the runtime shim api returned by
+the binary.</p>
+<p>See <span class="xref myst">runtime v2 documentation</span></p>
+</section>
+<section id="proxy-plugins">
+<h3>Proxy Plugins<a class="headerlink" href="#proxy-plugins" title="Permalink to this headline">#</a></h3>
+<p>A proxy plugin is configured using containerd’s config file and will be loaded
+alongside the internal plugins when containerd is started. These plugins are
+connected to containerd using a local socket serving one of containerd’s gRPC
+API services. Each plugin is configured with a type and name just as internal
+plugins are.</p>
+<section id="configuration">
+<h4>Configuration<a class="headerlink" href="#configuration" title="Permalink to this headline">#</a></h4>
+<p>Update the containerd config file, which by default is at
+<code class="docutils literal notranslate"><span class="pre">/etc/containerd/config.toml</span></code>. Add a <code class="docutils literal notranslate"><span class="pre">[proxy_plugins]</span></code> section along with a
+section for your given plugin <code class="docutils literal notranslate"><span class="pre">[proxy_plugins.myplugin]</span></code>. The <code class="docutils literal notranslate"><span class="pre">address</span></code> must
+refer to a local socket file which the containerd process has access to. The
+currently supported types are <code class="docutils literal notranslate"><span class="pre">snapshot</span></code> and <code class="docutils literal notranslate"><span class="pre">content</span></code>.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">[</span><span class="n">proxy_plugins</span><span class="p">]</span>
+  <span class="p">[</span><span class="n">proxy_plugins</span><span class="o">.</span><span class="n">customsnapshot</span><span class="p">]</span>
+    <span class="nb">type</span> <span class="o">=</span> <span class="s2">"snapshot"</span>
+    <span class="n">address</span> <span class="o">=</span> <span class="s2">"/var/run/mysnapshotter.sock"</span>
+</pre></div>
+</div>
+</section>
+<section id="implementation">
+<h4>Implementation<a class="headerlink" href="#implementation" title="Permalink to this headline">#</a></h4>
+<p>Implementing a proxy plugin is as easy as implementing the gRPC API for a
+service. For implementing a proxy plugin in Go, look at the go doc for
+<a class="reference external" href="https://godoc.org/github.com/containerd/containerd/api/services/content/v1#ContentServer">content store service</a>
+and <a class="reference external" href="https://godoc.org/github.com/containerd/containerd/api/services/snapshots/v1#SnapshotsServer">snapshotter service</a>.</p>
+<p>The following example creates a snapshot plugin binary which can be used
+with any implementation of
+<a class="reference external" href="https://godoc.org/github.com/containerd/containerd/snapshots#Snapshotter">containerd’s Snapshotter interface</a></p>
+<div class="highlight-go notranslate"><div class="highlight"><pre><span></span><span class="kn">package</span><span class="w"> </span><span class="nx">main</span><span class="w"></span>
+
+<span class="kn">import</span><span class="w"> </span><span class="p">(</span><span class="w"></span>
+<span class="w">	</span><span class="s">"fmt"</span><span class="w"></span>
+<span class="w">	</span><span class="s">"net"</span><span class="w"></span>
+<span class="w">	</span><span class="s">"os"</span><span class="w"></span>
+
+<span class="w">	</span><span class="s">"google.golang.org/grpc"</span><span class="w"></span>
+
+<span class="w">	</span><span class="nx">snapshotsapi</span><span class="w"> </span><span class="s">"github.com/containerd/containerd/api/services/snapshots/v1"</span><span class="w"></span>
+<span class="w">	</span><span class="s">"github.com/containerd/containerd/contrib/snapshotservice"</span><span class="w"></span>
+<span class="w">	</span><span class="s">"github.com/containerd/containerd/snapshots/native"</span><span class="w"></span>
+<span class="p">)</span><span class="w"></span>
+
+<span class="kd">func</span><span class="w"> </span><span class="nx">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">	</span><span class="c1">// Provide a unix address to listen to, this will be the `address`</span><span class="w"></span>
+<span class="w">	</span><span class="c1">// in the `proxy_plugin` configuration.</span><span class="w"></span>
+<span class="w">	</span><span class="c1">// The root will be used to store the snapshots.</span><span class="w"></span>
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="nx">os</span><span class="p">.</span><span class="nx">Args</span><span class="p">)</span><span class="w"> </span><span class="p">&lt;</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">		</span><span class="nx">fmt</span><span class="p">.</span><span class="nx">Printf</span><span class="p">(</span><span class="s">"invalid args: usage: %s &lt;unix addr&gt; &lt;root&gt;\n"</span><span class="p">,</span><span class="w"> </span><span class="nx">os</span><span class="p">.</span><span class="nx">Args</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="w"></span>
+<span class="w">		</span><span class="nx">os</span><span class="p">.</span><span class="nx">Exit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"></span>
+<span class="w">	</span><span class="p">}</span><span class="w"></span>
+
+<span class="w">	</span><span class="c1">// Create a gRPC server</span><span class="w"></span>
+<span class="w">	</span><span class="nx">rpc</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">grpc</span><span class="p">.</span><span class="nx">NewServer</span><span class="p">()</span><span class="w"></span>
+
+<span class="w">	</span><span class="c1">// Configure your custom snapshotter, this example uses the native</span><span class="w"></span>
+<span class="w">	</span><span class="c1">// snapshotter and a root directory. Your custom snapshotter will be</span><span class="w"></span>
+<span class="w">	</span><span class="c1">// much more useful than using a snapshotter which is already included.</span><span class="w"></span>
+<span class="w">	</span><span class="c1">// https://godoc.org/github.com/containerd/containerd/snapshots#Snapshotter</span><span class="w"></span>
+<span class="w">	</span><span class="nx">sn</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">native</span><span class="p">.</span><span class="nx">NewSnapshotter</span><span class="p">(</span><span class="nx">os</span><span class="p">.</span><span class="nx">Args</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span><span class="w"></span>
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">		</span><span class="nx">fmt</span><span class="p">.</span><span class="nx">Printf</span><span class="p">(</span><span class="s">"error: %v\n"</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="p">)</span><span class="w"></span>
+<span class="w">		</span><span class="nx">os</span><span class="p">.</span><span class="nx">Exit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"></span>
+<span class="w">	</span><span class="p">}</span><span class="w"></span>
+
+<span class="w">	</span><span class="c1">// Convert the snapshotter to a gRPC service,</span><span class="w"></span>
+<span class="w">	</span><span class="c1">// example in github.com/containerd/containerd/contrib/snapshotservice</span><span class="w"></span>
+<span class="w">	</span><span class="nx">service</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">snapshotservice</span><span class="p">.</span><span class="nx">FromSnapshotter</span><span class="p">(</span><span class="nx">sn</span><span class="p">)</span><span class="w"></span>
+
+<span class="w">	</span><span class="c1">// Register the service with the gRPC server</span><span class="w"></span>
+<span class="w">	</span><span class="nx">snapshotsapi</span><span class="p">.</span><span class="nx">RegisterSnapshotsServer</span><span class="p">(</span><span class="nx">rpc</span><span class="p">,</span><span class="w"> </span><span class="nx">service</span><span class="p">)</span><span class="w"></span>
+
+<span class="w">	</span><span class="c1">// Listen and serve</span><span class="w"></span>
+<span class="w">	</span><span class="nx">l</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">net</span><span class="p">.</span><span class="nx">Listen</span><span class="p">(</span><span class="s">"unix"</span><span class="p">,</span><span class="w"> </span><span class="nx">os</span><span class="p">.</span><span class="nx">Args</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="w"></span>
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">		</span><span class="nx">fmt</span><span class="p">.</span><span class="nx">Printf</span><span class="p">(</span><span class="s">"error: %v\n"</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="p">)</span><span class="w"></span>
+<span class="w">		</span><span class="nx">os</span><span class="p">.</span><span class="nx">Exit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"></span>
+<span class="w">	</span><span class="p">}</span><span class="w"></span>
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">rpc</span><span class="p">.</span><span class="nx">Serve</span><span class="p">(</span><span class="nx">l</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">		</span><span class="nx">fmt</span><span class="p">.</span><span class="nx">Printf</span><span class="p">(</span><span class="s">"error: %v\n"</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="p">)</span><span class="w"></span>
+<span class="w">		</span><span class="nx">os</span><span class="p">.</span><span class="nx">Exit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"></span>
+<span class="w">	</span><span class="p">}</span><span class="w"></span>
+<span class="p">}</span><span class="w"></span>
+</pre></div>
+</div>
+<p>Using the previous configuration and example, you could run a snapshot plugin
+with</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span># Start plugin in one terminal
+$ go run ./main.go /var/run/mysnapshotter.sock /tmp/snapshots
+
+# Use ctr in another
+$ CONTAINERD_SNAPSHOTTER=customsnapshot ctr images pull docker.io/library/alpine:latest
+$ tree -L 3 /tmp/snapshots
+/tmp/snapshots
+|-- metadata.db
+`-- snapshots
+    `-- 1
+        |-- bin
+        |-- dev
+        |-- etc
+        |-- home
+        |-- lib
+        |-- media
+        |-- mnt
+        |-- proc
+        |-- root
+        |-- run
+        |-- sbin
+        |-- srv
+        |-- sys
+        |-- tmp
+        |-- usr
+        `-- var
+
+18 directories, 1 file
+</pre></div>
+</div>
+</section>
+</section>
+</section>
+<section id="built-in-plugins">
+<h2>Built-in Plugins<a class="headerlink" href="#built-in-plugins" title="Permalink to this headline">#</a></h2>
+<p>containerd uses plugins internally to ensure that internal implementations are
+decoupled, stable, and treated equally with external plugins. To see all the
+plugins containerd has, use <code class="docutils literal notranslate"><span class="pre">ctr</span> <span class="pre">plugins</span> <span class="pre">ls</span></code></p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ ctr plugins ls
+TYPE                            ID                    PLATFORMS      STATUS
+io.containerd.content.v1        content               -              ok
+io.containerd.snapshotter.v1    btrfs                 linux/amd64    ok
+io.containerd.snapshotter.v1    aufs                  linux/amd64    error
+io.containerd.snapshotter.v1    native                linux/amd64    ok
+io.containerd.snapshotter.v1    overlayfs             linux/amd64    ok
+io.containerd.snapshotter.v1    zfs                   linux/amd64    error
+io.containerd.metadata.v1       bolt                  -              ok
+io.containerd.differ.v1         walking               linux/amd64    ok
+io.containerd.gc.v1             scheduler             -              ok
+io.containerd.service.v1        containers-service    -              ok
+io.containerd.service.v1        content-service       -              ok
+io.containerd.service.v1        diff-service          -              ok
+io.containerd.service.v1        images-service        -              ok
+io.containerd.service.v1        leases-service        -              ok
+io.containerd.service.v1        namespaces-service    -              ok
+io.containerd.service.v1        snapshots-service     -              ok
+io.containerd.runtime.v1        linux                 linux/amd64    ok
+io.containerd.runtime.v2        task                  linux/amd64    ok
+io.containerd.monitor.v1        cgroups               linux/amd64    ok
+io.containerd.service.v1        tasks-service         -              ok
+io.containerd.internal.v1       restart               -              ok
+io.containerd.grpc.v1           containers            -              ok
+io.containerd.grpc.v1           content               -              ok
+io.containerd.grpc.v1           diff                  -              ok
+io.containerd.grpc.v1           events                -              ok
+io.containerd.grpc.v1           healthcheck           -              ok
+io.containerd.grpc.v1           images                -              ok
+io.containerd.grpc.v1           leases                -              ok
+io.containerd.grpc.v1           namespaces            -              ok
+io.containerd.grpc.v1           snapshots             -              ok
+io.containerd.grpc.v1           tasks                 -              ok
+io.containerd.grpc.v1           version               -              ok
+io.containerd.grpc.v1           cri                   linux/amd64    ok
+</pre></div>
+</div>
+<p>From the output all the plugins can be seen as well those which did not
+successfully load. In this case <code class="docutils literal notranslate"><span class="pre">aufs</span></code> and <code class="docutils literal notranslate"><span class="pre">zfs</span></code> are expected not to load
+since they are not support on the machine. The logs will show why it failed,
+but you can also get more details using the <code class="docutils literal notranslate"><span class="pre">-d</span></code> option.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ ctr plugins ls -d id==aufs id==zfs
+Type:          io.containerd.snapshotter.v1
+ID:            aufs
+Platforms:     linux/amd64
+Exports:
+               root      /var/lib/containerd/io.containerd.snapshotter.v1.aufs
+Error:
+               Code:        Unknown
+               Message:     modprobe aufs failed: "modprobe: FATAL: Module aufs not found in directory /lib/modules/4.17.2-1-ARCH\n": exit status 1
+
+Type:          io.containerd.snapshotter.v1
+ID:            zfs
+Platforms:     linux/amd64
+Exports:
+               root      /var/lib/containerd/io.containerd.snapshotter.v1.zfs
+Error:
+               Code:        Unknown
+               Message:     path /var/lib/containerd/io.containerd.snapshotter.v1.zfs must be a zfs filesystem to be used with the zfs snapshotter
+</pre></div>
+</div>
+<p>The error message which the plugin returned explains why the plugin was unable
+to load.</p>
+<section id="id1">
+<h3>Configuration<a class="headerlink" href="#id1" title="Permalink to this headline">#</a></h3>
+<p>Plugins are configured using the <code class="docutils literal notranslate"><span class="pre">[plugins]</span></code> section of containerd’s config.
+Every plugin can have its own section using the pattern <code class="docutils literal notranslate"><span class="pre">[plugins."&lt;plugin</span> <span class="pre">type&gt;.&lt;plugin</span> <span class="pre">id&gt;"]</span></code>.</p>
+<p>example configuration</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">version</span> <span class="o">=</span> <span class="mi">2</span>
+
+<span class="p">[</span><span class="n">plugins</span><span class="p">]</span>
+  <span class="p">[</span><span class="n">plugins</span><span class="o">.</span><span class="s2">"io.containerd.monitor.v1.cgroups"</span><span class="p">]</span>
+    <span class="n">no_prometheus</span> <span class="o">=</span> <span class="n">false</span>
+</pre></div>
+</div>
+<p>To see full configuration example run <code class="docutils literal notranslate"><span class="pre">containerd</span> <span class="pre">config</span> <span class="pre">default</span></code>.
+If you want to get the configuration combined with your configuration, run <code class="docutils literal notranslate"><span class="pre">containerd</span> <span class="pre">config</span> <span class="pre">dump</span></code>.</p>
+</section>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2022, Kazuyoshi Kato
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            <div class="icons">
+              
+            </div>
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            Contents
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">containerd Plugins</a><ul>
+<li><a class="reference internal" href="#smart-client-model">Smart Client Model</a></li>
+<li><a class="reference internal" href="#external-plugins">External Plugins</a><ul>
+<li><a class="reference internal" href="#v2-runtimes">V2 Runtimes</a></li>
+<li><a class="reference internal" href="#proxy-plugins">Proxy Plugins</a><ul>
+<li><a class="reference internal" href="#configuration">Configuration</a></li>
+<li><a class="reference internal" href="#implementation">Implementation</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a class="reference internal" href="#built-in-plugins">Built-in Plugins</a><ul>
+<li><a class="reference internal" href="#id1">Configuration</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script data-url_root="./" id="documentation_options" src="_static/documentation_options.js"></script>
+    <script src="_static/jquery.js"></script>
+    <script src="_static/underscore.js"></script>
+    <script src="_static/doctools.js"></script>
+    <script src="_static/scripts/furo.js"></script>
+    </body>
+</html>

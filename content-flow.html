@@ -1,0 +1,702 @@
+<!doctype html>
+<html class="no-js">
+  <head><meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <meta name="color-scheme" content="light dark"><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
+<link rel="index" title="Index" href="genindex.html" /><link rel="search" title="Search" href="search.html" /><link rel="next" title="Garbage Collection" href="garbage-collection.html" /><link rel="prev" title="containerd for Ops and Admins" href="ops.html" />
+
+    <meta name="generator" content="sphinx-4.4.0, furo 2022.03.04"/>
+        <title>Content Flow - containerd documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?digest=935aa2abcc5c1da4283d1dc201fb1f0add16d23a" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?digest=25ceb02ed1c46dc30f2321ff83e92799f69dfdb9" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f8f8f8;
+  --color-code-foreground: black;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-half" viewBox="0 0 24 24">
+    <title>Auto light/dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-shadow">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M13 12h5" />
+      <path d="M13 15h4" />
+      <path d="M13 18h1" />
+      <path d="M13 9h4" />
+      <path d="M13 6h1" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc">
+<label class="overlay sidebar-overlay" for="__navigation">
+  <div class="visually-hidden">Hide navigation sidebar</div>
+</label>
+<label class="overlay toc-overlay" for="__toc">
+  <div class="visually-hidden">Hide table of contents sidebar</div>
+</label>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <div class="visually-hidden">Toggle site navigation sidebar</div>
+        <i class="icon"><svg><use href="#svg-menu"></use></svg></i>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="index.html"><div class="brand">containerd  documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle">
+          <div class="visually-hidden">Toggle Light / Dark / Auto color theme</div>
+          <svg class="theme-icon-when-auto"><use href="#svg-sun-half"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <div class="visually-hidden">Toggle table of contents sidebar</div>
+        <i class="icon"><svg><use href="#svg-toc"></use></svg></i>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="index.html">
+  
+  
+  <span class="sidebar-brand-text">containerd  documentation</span>
+  
+</a><form class="sidebar-search-container" method="get" action="search.html" role="search">
+  <input class="sidebar-search" placeholder=Search name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="ops.html">containerd for Ops and Admins</a></li>
+<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Content Flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="garbage-collection.html">Garbage Collection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="hosts.html">Registry Configuration - Introduction</a></li>
+<li class="toctree-l1"><a class="reference internal" href="hosts.html#registry-configuration-examples">Registry Configuration - Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="hosts.html#hosts-toml-content-description-detail">hosts.toml Content Description - Detail</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Advanced</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="namespaces.html">containerd Namespaces and Multi-Tenancy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="remote-snapshotter.html">Remote Snapshotter</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tracing.html">Tracing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rootless.html">Running containerd as a non-root user</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Developing containerd client</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting started with containerd</a></li>
+<li class="toctree-l1"><a class="reference internal" href="client-opts.html">Client options</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">CRI</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cri/config.html">CRI Plugin Config Guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cri/crictl.html">CRICTL User Guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cri/decryption.html">Configure Image Decryption</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cri/installation.html">Install Containerd with Release Tarball</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cri/proposal.html">Containerd CRI Integration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cri/registry.html">Configure Image Registry</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cri/testing.html">CRI Plugin Testing Guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cri/architecture.html">Architecture of The CRI Plugin</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container"><div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle">
+              <div class="visually-hidden">Toggle Light / Dark / Auto color theme</div>
+              <svg class="theme-icon-when-auto"><use href="#svg-sun-half"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <div class="visually-hidden">Toggle table of contents sidebar</div>
+            <i class="icon"><svg><use href="#svg-toc"></use></svg></i>
+          </label>
+        </div>
+        <article role="main">
+          <section id="content-flow">
+<h1>Content Flow<a class="headerlink" href="#content-flow" title="Permalink to this headline">#</a></h1>
+<p>A major goal of containerd is to create a system wherein content can be used for executing containers.
+In order to execute on that flow, containerd requires content and to manage it.</p>
+<p>This document describes how content flows into containerd, how it is managed, and where it exists
+at each stage in the process. We use an example of going from a known image
+<a class="reference external" href="https://hub.docker.com/layers/redis/library/redis/5.0.9/images/sha256-4ff8940144391ecd5e1632d0c427d95f4a8d2bb4a72b7e3898733352350d9ab3?context=explore">docker.io/library/redis:5.0.9</a> to explore the
+flow of content.</p>
+<section id="content-areas">
+<h2>Content Areas<a class="headerlink" href="#content-areas" title="Permalink to this headline">#</a></h2>
+<p>Content exists in several areas in the containerd lifecycle:</p>
+<ul class="simple">
+<li><p>OCI registry, for example <a class="reference external" href="https://hub.docker.com">hub.docker.com</a> or <a class="reference external" href="https://quay.io">quay.io</a></p></li>
+<li><p>containerd content store, under containerd’s local storage space, for example, on a standard Linux installation at <code class="docutils literal notranslate"><span class="pre">/var/lib/containerd/io.containerd.content.v1.content</span></code></p></li>
+<li><p>snapshots, under containerd’s local storage space, for example, on a standard Linux installation at <code class="docutils literal notranslate"><span class="pre">/var/lib/containerd/io.containerd.snapshotter.v1.&lt;type&gt;</span></code>. For an overlayfs snapshotter, that would be at <code class="docutils literal notranslate"><span class="pre">/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs</span></code></p></li>
+</ul>
+<p>In order to create a container, the following must occur:</p>
+<ol class="arabic simple">
+<li><p>The image and all its content must be loaded into the content store. This normally happens via download from the OCI registry, but you can load content in directly as well.</p></li>
+<li><p>Committed snapshots must be created from each layer of content for the image.</p></li>
+<li><p>An active snapshot must be created on top of the final layer of content for the image.</p></li>
+</ol>
+<p>A container now can be created, with its root filesystem as the active snapshot.</p>
+<p>The rest of this document looks at the content in each area in detail, and how they relate to one another.</p>
+<section id="image-format">
+<h3>Image Format<a class="headerlink" href="#image-format" title="Permalink to this headline">#</a></h3>
+<p>Images in a registry normally are stored in the following format. An “image” is comprised of a JSON document
+known as a descriptor. A descriptor always contains an element, <code class="docutils literal notranslate"><span class="pre">mediaType</span></code>, which tells us which type it is. It is one of two options:</p>
+<ul class="simple">
+<li><p>a “manifest”, which lists the hashes of the config file for running the image as a container, and the binary data layers that create the filesystem for the image</p></li>
+<li><p>an “index”, which lists the hashes of manifests, one per platform, where a platform is a combination of architecture (e.g. amd64 or arm64) and operating system (e.g. linux)</p></li>
+</ul>
+<p>The purpose of an index is to allow us to pick which manifest matches our target platform.</p>
+<p>To convert an image reference, such as <code class="docutils literal notranslate"><span class="pre">redis:5.0.9</span></code>, from a registry to actual on-disk storage, we:</p>
+<ol class="arabic simple">
+<li><p>Retrieve the descriptor (JSON document) for the image</p></li>
+<li><p>Determine from the <code class="docutils literal notranslate"><span class="pre">mediaType</span></code> if the descriptor is a manifest or an index:</p>
+<ul class="simple">
+<li><p>If the descriptor is an index, find in it the platform (architecture+os) that represents the platform on which we want to run the container, use that hash to retrieve the manifest</p></li>
+<li><p>If the descriptor already is a manifest, continue</p></li>
+</ul>
+</li>
+<li><p>For each element in the manifest - the config and one or more layers - use the hash listed to retrieve the components and save them</p></li>
+</ol>
+<p>We use our example image, <code class="docutils literal notranslate"><span class="pre">redis:5.0.9</span></code>, to clarify the process.</p>
+<p>When we first resolve <code class="docutils literal notranslate"><span class="pre">redis:5.0.9</span></code>, we get the following JSON document:</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="w"></span>
+<span class="w">  </span><span class="nt">"manifests"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"></span>
+<span class="w">    </span><span class="p">{</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"digest"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sha256:a5aae2581826d13e906ff5c961d4c2817a9b96c334fd97b072d976990384156a"</span><span class="p">,</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"mediaType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"application/vnd.docker.distribution.manifest.v2+json"</span><span class="p">,</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"platform"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">        </span><span class="nt">"architecture"</span><span class="p">:</span><span class="w"> </span><span class="s2">"amd64"</span><span class="p">,</span><span class="w"></span>
+<span class="w">        </span><span class="nt">"os"</span><span class="p">:</span><span class="w"> </span><span class="s2">"linux"</span><span class="w"></span>
+<span class="w">      </span><span class="p">},</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"size"</span><span class="p">:</span><span class="w"> </span><span class="mi">1572</span><span class="w"></span>
+<span class="w">    </span><span class="p">},</span><span class="w"></span>
+<span class="w">    </span><span class="p">{</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"digest"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sha256:4ff8940144391ecd5e1632d0c427d95f4a8d2bb4a72b7e3898733352350d9ab3"</span><span class="p">,</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"mediaType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"application/vnd.docker.distribution.manifest.v2+json"</span><span class="p">,</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"platform"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">        </span><span class="nt">"architecture"</span><span class="p">:</span><span class="w"> </span><span class="s2">"arm"</span><span class="p">,</span><span class="w"></span>
+<span class="w">        </span><span class="nt">"os"</span><span class="p">:</span><span class="w"> </span><span class="s2">"linux"</span><span class="p">,</span><span class="w"></span>
+<span class="w">        </span><span class="nt">"variant"</span><span class="p">:</span><span class="w"> </span><span class="s2">"v5"</span><span class="w"></span>
+<span class="w">      </span><span class="p">},</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"size"</span><span class="p">:</span><span class="w"> </span><span class="mi">1573</span><span class="w"></span>
+<span class="w">    </span><span class="p">},</span><span class="w"></span>
+<span class="w">    </span><span class="p">{</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"digest"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sha256:ce541c3e2570b5a05d40e7fc01f87fc1222a701c81f95e7e6f2ef6df1c6e25e7"</span><span class="p">,</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"mediaType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"application/vnd.docker.distribution.manifest.v2+json"</span><span class="p">,</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"platform"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">        </span><span class="nt">"architecture"</span><span class="p">:</span><span class="w"> </span><span class="s2">"arm"</span><span class="p">,</span><span class="w"></span>
+<span class="w">        </span><span class="nt">"os"</span><span class="p">:</span><span class="w"> </span><span class="s2">"linux"</span><span class="p">,</span><span class="w"></span>
+<span class="w">        </span><span class="nt">"variant"</span><span class="p">:</span><span class="w"> </span><span class="s2">"v7"</span><span class="w"></span>
+<span class="w">      </span><span class="p">},</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"size"</span><span class="p">:</span><span class="w"> </span><span class="mi">1573</span><span class="w"></span>
+<span class="w">    </span><span class="p">},</span><span class="w"></span>
+<span class="w">    </span><span class="p">{</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"digest"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sha256:535ee258100feeeb525d4793c16c7e58147c105231d7d05ffc9c84b56750f233"</span><span class="p">,</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"mediaType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"application/vnd.docker.distribution.manifest.v2+json"</span><span class="p">,</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"platform"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">        </span><span class="nt">"architecture"</span><span class="p">:</span><span class="w"> </span><span class="s2">"arm64"</span><span class="p">,</span><span class="w"></span>
+<span class="w">        </span><span class="nt">"os"</span><span class="p">:</span><span class="w"> </span><span class="s2">"linux"</span><span class="p">,</span><span class="w"></span>
+<span class="w">        </span><span class="nt">"variant"</span><span class="p">:</span><span class="w"> </span><span class="s2">"v8"</span><span class="w"></span>
+<span class="w">      </span><span class="p">},</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"size"</span><span class="p">:</span><span class="w"> </span><span class="mi">1573</span><span class="w"></span>
+<span class="w">    </span><span class="p">},</span><span class="w"></span>
+<span class="w">    </span><span class="p">{</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"digest"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sha256:0f3b047f2789547c58634ce88d71c7856999b2afc8b859b7adb5657043984b26"</span><span class="p">,</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"mediaType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"application/vnd.docker.distribution.manifest.v2+json"</span><span class="p">,</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"platform"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">        </span><span class="nt">"architecture"</span><span class="p">:</span><span class="w"> </span><span class="s2">"386"</span><span class="p">,</span><span class="w"></span>
+<span class="w">        </span><span class="nt">"os"</span><span class="p">:</span><span class="w"> </span><span class="s2">"linux"</span><span class="w"></span>
+<span class="w">      </span><span class="p">},</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"size"</span><span class="p">:</span><span class="w"> </span><span class="mi">1572</span><span class="w"></span>
+<span class="w">    </span><span class="p">},</span><span class="w"></span>
+<span class="w">    </span><span class="p">{</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"digest"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sha256:bfc45f499a9393aef091057f3d067ff7129ae9fb30d9f31054bafe96ca30b8d6"</span><span class="p">,</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"mediaType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"application/vnd.docker.distribution.manifest.v2+json"</span><span class="p">,</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"platform"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">        </span><span class="nt">"architecture"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mips64le"</span><span class="p">,</span><span class="w"></span>
+<span class="w">        </span><span class="nt">"os"</span><span class="p">:</span><span class="w"> </span><span class="s2">"linux"</span><span class="w"></span>
+<span class="w">      </span><span class="p">},</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"size"</span><span class="p">:</span><span class="w"> </span><span class="mi">1572</span><span class="w"></span>
+<span class="w">    </span><span class="p">},</span><span class="w"></span>
+<span class="w">    </span><span class="p">{</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"digest"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sha256:3198e1f1707d977939154a57918d360a172c575bddeac875cb26ca6f4d30dc1c"</span><span class="p">,</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"mediaType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"application/vnd.docker.distribution.manifest.v2+json"</span><span class="p">,</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"platform"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">        </span><span class="nt">"architecture"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ppc64le"</span><span class="p">,</span><span class="w"></span>
+<span class="w">        </span><span class="nt">"os"</span><span class="p">:</span><span class="w"> </span><span class="s2">"linux"</span><span class="w"></span>
+<span class="w">      </span><span class="p">},</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"size"</span><span class="p">:</span><span class="w"> </span><span class="mi">1573</span><span class="w"></span>
+<span class="w">    </span><span class="p">},</span><span class="w"></span>
+<span class="w">    </span><span class="p">{</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"digest"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sha256:24a15cc9366e1557db079a987e63b98a5abf4dee4356a096442f53ddc8b9c7e9"</span><span class="p">,</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"mediaType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"application/vnd.docker.distribution.manifest.v2+json"</span><span class="p">,</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"platform"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">        </span><span class="nt">"architecture"</span><span class="p">:</span><span class="w"> </span><span class="s2">"s390x"</span><span class="p">,</span><span class="w"></span>
+<span class="w">        </span><span class="nt">"os"</span><span class="p">:</span><span class="w"> </span><span class="s2">"linux"</span><span class="w"></span>
+<span class="w">      </span><span class="p">},</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"size"</span><span class="p">:</span><span class="w"> </span><span class="mi">1573</span><span class="w"></span>
+<span class="w">    </span><span class="p">}</span><span class="w"></span>
+<span class="w">  </span><span class="p">],</span><span class="w"></span>
+<span class="w">  </span><span class="nt">"mediaType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"application/vnd.docker.distribution.manifest.list.v2+json"</span><span class="p">,</span><span class="w"></span>
+<span class="w">  </span><span class="nt">"schemaVersion"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="w"></span>
+<span class="p">}</span><span class="w"></span>
+</pre></div>
+</div>
+<p>The descriptor above, towards the end, shows that the <code class="docutils literal notranslate"><span class="pre">mediaType</span></code> is a “manifest.list”, or in OCI parlance, an index.
+It has an array field called <code class="docutils literal notranslate"><span class="pre">manifests</span></code>, each element of which lists one platform and the hash of the manifest for that platform.
+The “platform” is a combination of “architecture” and “os”. Since we will be running on the common
+linux on amd64, we look for an entry in <code class="docutils literal notranslate"><span class="pre">manifests</span></code> that has a <code class="docutils literal notranslate"><span class="pre">platform</span></code> entry as follows:</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="nt">"platform"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">  </span><span class="nt">"architecture"</span><span class="p">:</span><span class="w"> </span><span class="s2">"amd64"</span><span class="p">,</span><span class="w"></span>
+<span class="w">  </span><span class="nt">"os"</span><span class="p">:</span><span class="w"> </span><span class="s2">"linux"</span><span class="w"></span>
+<span class="p">}</span><span class="w"></span>
+</pre></div>
+</div>
+<p>This is the first one in the list, and it has the hash of <code class="docutils literal notranslate"><span class="pre">sha256:a5aae2581826d13e906ff5c961d4c2817a9b96c334fd97b072d976990384156a</span></code>.</p>
+<p>We then retrieve the item with that hash, specifically <code class="docutils literal notranslate"><span class="pre">docker.io/library/redis@sha256:a5aae2581826d13e906ff5c961d4c2817a9b96c334fd97b072d976990384156a</span></code>
+This gives us the manifest for the image on linux/amd64:</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="w"></span>
+<span class="w">   </span><span class="nt">"schemaVersion"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"></span>
+<span class="w">   </span><span class="nt">"mediaType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"application/vnd.docker.distribution.manifest.v2+json"</span><span class="p">,</span><span class="w"></span>
+<span class="w">   </span><span class="nt">"config"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"mediaType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"application/vnd.docker.container.image.v1+json"</span><span class="p">,</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"size"</span><span class="p">:</span><span class="w"> </span><span class="mi">6836</span><span class="p">,</span><span class="w"></span>
+<span class="w">      </span><span class="nt">"digest"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sha256:df57482065789980ee9445b1dd79ab1b7b3d1dc26b6867d94470af969a64c8e6"</span><span class="w"></span>
+<span class="w">   </span><span class="p">},</span><span class="w"></span>
+<span class="w">   </span><span class="nt">"layers"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"></span>
+<span class="w">      </span><span class="p">{</span><span class="w"></span>
+<span class="w">         </span><span class="nt">"mediaType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"application/vnd.docker.image.rootfs.diff.tar.gzip"</span><span class="p">,</span><span class="w"></span>
+<span class="w">         </span><span class="nt">"size"</span><span class="p">:</span><span class="w"> </span><span class="mi">27098147</span><span class="p">,</span><span class="w"></span>
+<span class="w">         </span><span class="nt">"digest"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sha256:123275d6e508d282237a22fefa5aef822b719a06496444ea89efa65da523fc4b"</span><span class="w"></span>
+<span class="w">      </span><span class="p">},</span><span class="w"></span>
+<span class="w">      </span><span class="p">{</span><span class="w"></span>
+<span class="w">         </span><span class="nt">"mediaType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"application/vnd.docker.image.rootfs.diff.tar.gzip"</span><span class="p">,</span><span class="w"></span>
+<span class="w">         </span><span class="nt">"size"</span><span class="p">:</span><span class="w"> </span><span class="mi">1730</span><span class="p">,</span><span class="w"></span>
+<span class="w">         </span><span class="nt">"digest"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sha256:f2edbd6a658e04d559c1bec36d838006bbdcb39d8fb9033ed43d2014ac497774"</span><span class="w"></span>
+<span class="w">      </span><span class="p">},</span><span class="w"></span>
+<span class="w">      </span><span class="p">{</span><span class="w"></span>
+<span class="w">         </span><span class="nt">"mediaType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"application/vnd.docker.image.rootfs.diff.tar.gzip"</span><span class="p">,</span><span class="w"></span>
+<span class="w">         </span><span class="nt">"size"</span><span class="p">:</span><span class="w"> </span><span class="mi">1417708</span><span class="p">,</span><span class="w"></span>
+<span class="w">         </span><span class="nt">"digest"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sha256:66960bede47c1a193710cf8bfa7bf5f50bc46374260923df1db1c423b52153ac"</span><span class="w"></span>
+<span class="w">      </span><span class="p">},</span><span class="w"></span>
+<span class="w">      </span><span class="p">{</span><span class="w"></span>
+<span class="w">         </span><span class="nt">"mediaType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"application/vnd.docker.image.rootfs.diff.tar.gzip"</span><span class="p">,</span><span class="w"></span>
+<span class="w">         </span><span class="nt">"size"</span><span class="p">:</span><span class="w"> </span><span class="mi">7345094</span><span class="p">,</span><span class="w"></span>
+<span class="w">         </span><span class="nt">"digest"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sha256:79dc0b596c9027416a627a6237bd080ac9d87f92b60f1ce145c566632839bce7"</span><span class="w"></span>
+<span class="w">      </span><span class="p">},</span><span class="w"></span>
+<span class="w">      </span><span class="p">{</span><span class="w"></span>
+<span class="w">         </span><span class="nt">"mediaType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"application/vnd.docker.image.rootfs.diff.tar.gzip"</span><span class="p">,</span><span class="w"></span>
+<span class="w">         </span><span class="nt">"size"</span><span class="p">:</span><span class="w"> </span><span class="mi">99</span><span class="p">,</span><span class="w"></span>
+<span class="w">         </span><span class="nt">"digest"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sha256:de36df38e0b6c0e7f29913c68884a0323207c07cd7c1eba71d5618f525ac2ba6"</span><span class="w"></span>
+<span class="w">      </span><span class="p">},</span><span class="w"></span>
+<span class="w">      </span><span class="p">{</span><span class="w"></span>
+<span class="w">         </span><span class="nt">"mediaType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"application/vnd.docker.image.rootfs.diff.tar.gzip"</span><span class="p">,</span><span class="w"></span>
+<span class="w">         </span><span class="nt">"size"</span><span class="p">:</span><span class="w"> </span><span class="mi">410</span><span class="p">,</span><span class="w"></span>
+<span class="w">         </span><span class="nt">"digest"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sha256:602cd484ff92015489f7b9cf9cbd77ac392997374b1cc42937773f5bac1ff43b"</span><span class="w"></span>
+<span class="w">      </span><span class="p">}</span><span class="w"></span>
+<span class="w">   </span><span class="p">]</span><span class="w"></span>
+<span class="p">}</span><span class="w"></span>
+</pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">mediaType</span></code> tell us that this is a “manifest”, and it fits the correct format:</p>
+<ul class="simple">
+<li><p>one <code class="docutils literal notranslate"><span class="pre">config</span></code>, whose hash is <code class="docutils literal notranslate"><span class="pre">sha256:df57482065789980ee9445b1dd79ab1b7b3d1dc26b6867d94470af969a64c8e6</span></code></p></li>
+<li><p>one or more <code class="docutils literal notranslate"><span class="pre">layers</span></code>; in this example, there are 6 layers</p></li>
+</ul>
+<p>Each of these elements - the index, the manifests, the config file and each of the layers - is stored
+separately in the registry, and is downloaded independently.</p>
+</section>
+<section id="content-store">
+<h3>Content Store<a class="headerlink" href="#content-store" title="Permalink to this headline">#</a></h3>
+<p>When content is loaded into containerd’s content store, it stores them very similarly to how the registry does.
+Each component is stored in a file whose name is the hash of it.</p>
+<p>Continuing our redis example, if we do <code class="docutils literal notranslate"><span class="pre">client.Pull()</span></code> or <code class="docutils literal notranslate"><span class="pre">ctr</span> <span class="pre">pull</span></code>, we will get the following in our
+content store:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">sha256:1d0b903e3770c2c3c79961b73a53e963f4fd4b2674c2c4911472e8a054cb5728</span></code> - the index</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sha256:a5aae2581826d13e906ff5c961d4c2817a9b96c334fd97b072d976990384156a</span></code> - the manifest for <code class="docutils literal notranslate"><span class="pre">linux/amd64</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sha256:df57482065789980ee9445b1dd79ab1b7b3d1dc26b6867d94470af969a64c8e6</span></code> - the config</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sha256:123275d6e508d282237a22fefa5aef822b719a06496444ea89efa65da523fc4b</span></code> - layer 0</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sha256:f2edbd6a658e04d559c1bec36d838006bbdcb39d8fb9033ed43d2014ac497774</span></code> - layer 1</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sha256:66960bede47c1a193710cf8bfa7bf5f50bc46374260923df1db1c423b52153ac</span></code> - layer 2</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sha256:79dc0b596c9027416a627a6237bd080ac9d87f92b60f1ce145c566632839bce7</span></code> - layer 3</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sha256:de36df38e0b6c0e7f29913c68884a0323207c07cd7c1eba71d5618f525ac2ba6</span></code> - layer 4</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sha256:602cd484ff92015489f7b9cf9cbd77ac392997374b1cc42937773f5bac1ff43b</span></code> - layer 5</p></li>
+</ul>
+<p>If we look in our content store, we see exactly these (I filtered and sorted to make it easier to read):</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>tree /var/lib/containerd/io.containerd.content.v1.content/blobs
+<span class="go">/var/lib/containerd/io.containerd.content.v1.content/blobs</span>
+<span class="go">└── sha256</span>
+<span class="go">    ├── 1d0b903e3770c2c3c79961b73a53e963f4fd4b2674c2c4911472e8a054cb5728</span>
+<span class="go">    ├── a5aae2581826d13e906ff5c961d4c2817a9b96c334fd97b072d976990384156a</span>
+<span class="go">    ├── df57482065789980ee9445b1dd79ab1b7b3d1dc26b6867d94470af969a64c8e6</span>
+<span class="go">    ├── 123275d6e508d282237a22fefa5aef822b719a06496444ea89efa65da523fc4b</span>
+<span class="go">    ├── f2edbd6a658e04d559c1bec36d838006bbdcb39d8fb9033ed43d2014ac497774</span>
+<span class="go">    ├── 66960bede47c1a193710cf8bfa7bf5f50bc46374260923df1db1c423b52153ac</span>
+<span class="go">    ├── 79dc0b596c9027416a627a6237bd080ac9d87f92b60f1ce145c566632839bce7</span>
+<span class="go">    ├── de36df38e0b6c0e7f29913c68884a0323207c07cd7c1eba71d5618f525ac2ba6</span>
+<span class="go">    └── 602cd484ff92015489f7b9cf9cbd77ac392997374b1cc42937773f5bac1ff43b</span>
+</pre></div>
+</div>
+<p>We can see the same thing if we use the containerd interface. Again, we sorted it for consistent easier viewing.</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">ctr content ls</span>
+<span class="go">DIGEST									SIZE		AGE		LABELS</span>
+<span class="go">sha256:1d0b903e3770c2c3c79961b73a53e963f4fd4b2674c2c4911472e8a054cb5728	1.862 kB	6 minutes	containerd.io/gc.ref.content.0=sha256:a5aae2581826d13e906ff5c961d4c2817a9b96c334fd97b072d976990384156a,containerd.io/gc.ref.content.1=sha256:4ff8940144391ecd5e1632d0c427d95f4a8d2bb4a72b7e3898733352350d9ab3,containerd.io/gc.ref.content.2=sha256:ce541c3e2570b5a05d40e7fc01f87fc1222a701c81f95e7e6f2ef6df1c6e25e7,containerd.io/gc.ref.content.3=sha256:535ee258100feeeb525d4793c16c7e58147c105231d7d05ffc9c84b56750f233,containerd.io/gc.ref.content.4=sha256:0f3b047f2789547c58634ce88d71c7856999b2afc8b859b7adb5657043984b26,containerd.io/gc.ref.content.5=sha256:bfc45f499a9393aef091057f3d067ff7129ae9fb30d9f31054bafe96ca30b8d6,containerd.io/gc.ref.content.6=sha256:3198e1f1707d977939154a57918d360a172c575bddeac875cb26ca6f4d30dc1c,containerd.io/gc.ref.content.7=sha256:24a15cc9366e1557db079a987e63b98a5abf4dee4356a096442f53ddc8b9c7e9</span>
+<span class="go">sha256:a5aae2581826d13e906ff5c961d4c2817a9b96c334fd97b072d976990384156a	1.572 kB	6 minutes	containerd.io/gc.ref.content.2=sha256:f2edbd6a658e04d559c1bec36d838006bbdcb39d8fb9033ed43d2014ac497774,containerd.io/gc.ref.content.3=sha256:66960bede47c1a193710cf8bfa7bf5f50bc46374260923df1db1c423b52153ac,containerd.io/gc.ref.content.4=sha256:79dc0b596c9027416a627a6237bd080ac9d87f92b60f1ce145c566632839bce7,containerd.io/gc.ref.content.5=sha256:de36df38e0b6c0e7f29913c68884a0323207c07cd7c1eba71d5618f525ac2ba6,containerd.io/gc.ref.content.6=sha256:602cd484ff92015489f7b9cf9cbd77ac392997374b1cc42937773f5bac1ff43b,containerd.io/gc.ref.content.0=sha256:df57482065789980ee9445b1dd79ab1b7b3d1dc26b6867d94470af969a64c8e6,containerd.io/gc.ref.content.1=sha256:123275d6e508d282237a22fefa5aef822b719a06496444ea89efa65da523fc4b</span>
+<span class="go">sha256:df57482065789980ee9445b1dd79ab1b7b3d1dc26b6867d94470af969a64c8e6	6.836 kB	6 minutes	containerd.io/gc.ref.snapshot.overlayfs=sha256:87806a591ce894ff5c699c28fe02093d6cdadd6b1ad86819acea05ccb212ff3d</span>
+<span class="go">sha256:123275d6e508d282237a22fefa5aef822b719a06496444ea89efa65da523fc4b	27.1 MB		6 minutes	containerd.io/uncompressed=sha256:b60e5c3bcef2f42ec42648b3acf7baf6de1fa780ca16d9180f3b4a3f266fe7bc</span>
+<span class="go">sha256:f2edbd6a658e04d559c1bec36d838006bbdcb39d8fb9033ed43d2014ac497774	1.73 kB		6 minutes	containerd.io/uncompressed=sha256:b5a8df342567aa93d568b263b25c1eaf52655f0952e1911742ffb4f7a521e044</span>
+<span class="go">sha256:66960bede47c1a193710cf8bfa7bf5f50bc46374260923df1db1c423b52153ac	1.418 MB	6 minutes	containerd.io/uncompressed=sha256:c03c7e9701eb61f1e2232f6d19faa699cd9d346207aaf4f50d84b1e37bbad3e2</span>
+<span class="go">sha256:79dc0b596c9027416a627a6237bd080ac9d87f92b60f1ce145c566632839bce7	7.345 MB	6 minutes	containerd.io/uncompressed=sha256:367024e4e00618a9ada3203b5922d3186a0aa6136a1c4cbf5ed380171e1afe48</span>
+<span class="go">sha256:de36df38e0b6c0e7f29913c68884a0323207c07cd7c1eba71d5618f525ac2ba6	99 B		6 minutes	containerd.io/uncompressed=sha256:60ef3ee42de712ef7748cc8e92192e926180b1be6fec9580933f1347fb6b2747</span>
+<span class="go">sha256:602cd484ff92015489f7b9cf9cbd77ac392997374b1cc42937773f5bac1ff43b	410 B		6 minutes	containerd.io/uncompressed=sha256:bab68e5155b7010010964bf3aadc30e4a9c625701314ff6fa3c143c72f0aeb9c</span>
+</pre></div>
+</div>
+<section id="labels">
+<h4>Labels<a class="headerlink" href="#labels" title="Permalink to this headline">#</a></h4>
+<p>Note that each chunk of content has several labels on it. This sub-section describes the labels.
+This is not intended to be a comprehensive overview of labels.</p>
+<section id="layer-labels">
+<h5>Layer Labels<a class="headerlink" href="#layer-labels" title="Permalink to this headline">#</a></h5>
+<p>We start with the layers themselves. These have only one label: <code class="docutils literal notranslate"><span class="pre">containerd.io/uncompressed</span></code>. These files are
+gzipped tar files; the value of the label gives the hash of them when uncompressed. You can get the same value
+by doing:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>cat &lt;file&gt; <span class="p">|</span> gunzip - <span class="p">|</span> sha256sum -
+</pre></div>
+</div>
+<p>For example:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>cat /var/lib/containerd/io.containerd.content.v1.content/blobs/sha256/602cd484ff92015489f7b9cf9cbd77ac392997374b1cc42937773f5bac1ff43b <span class="p">|</span> gunzip - <span class="p">|</span> sha256sum -
+<span class="go">bab68e5155b7010010964bf3aadc30e4a9c625701314ff6fa3c143c72f0aeb9c</span>
+</pre></div>
+</div>
+<p>That aligns precisely with the last layer:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">sha256</span><span class="p">:</span><span class="mi">602</span><span class="n">cd484ff92015489f7b9cf9cbd77ac392997374b1cc42937773f5bac1ff43b</span>	<span class="mi">410</span> <span class="n">B</span>		<span class="mi">6</span> <span class="n">minutes</span>	<span class="n">containerd</span><span class="o">.</span><span class="n">io</span><span class="o">/</span><span class="n">uncompressed</span><span class="o">=</span><span class="n">sha256</span><span class="p">:</span><span class="n">bab68e5155b7010010964bf3aadc30e4a9c625701314ff6fa3c143c72f0aeb9c</span>
+</pre></div>
+</div>
+</section>
+<section id="config-labels">
+<h5>Config Labels<a class="headerlink" href="#config-labels" title="Permalink to this headline">#</a></h5>
+<p>We have a single config layer, <code class="docutils literal notranslate"><span class="pre">sha256:df57482065789980ee9445b1dd79ab1b7b3d1dc26b6867d94470af969a64c8e6</span></code>. It has a label prefixed with <code class="docutils literal notranslate"><span class="pre">containerd.io/gc.ref.</span></code> indicating
+that it is a label that impacts garbage collection.</p>
+<p>In this case, the label is <code class="docutils literal notranslate"><span class="pre">containerd.io/gc.ref.snapshot.overlayfs</span></code> and has a value of <code class="docutils literal notranslate"><span class="pre">sha256:87806a591ce894ff5c699c28fe02093d6cdadd6b1ad86819acea05ccb212ff3d</span></code>.</p>
+<p>This is used to connect this config to a snapshot. We will look at that shortly when we discuss snapshots.</p>
+</section>
+<section id="manifest-labels">
+<h5>Manifest Labels<a class="headerlink" href="#manifest-labels" title="Permalink to this headline">#</a></h5>
+<p>The labels on the manifest also begin with <code class="docutils literal notranslate"><span class="pre">containerd.io/gc.ref</span></code>, indicating that they are used to control
+garbage collection. A manifest has several “children”. These normally are the config and the layers. We want
+to ensure that as long as the image remains around, i.e. the manifest, the children do not get garbage collected.
+Thus, we have labels referencing each child, <code class="docutils literal notranslate"><span class="pre">containerd.io/gc.ref.content.&lt;index&gt;</span></code>.</p>
+<p>In our example, the manifest is <code class="docutils literal notranslate"><span class="pre">sha256:a5aae2581826d13e906ff5c961d4c2817a9b96c334fd97b072d976990384156a</span></code>, and the labels are as follows.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">containerd</span><span class="o">.</span><span class="n">io</span><span class="o">/</span><span class="n">gc</span><span class="o">.</span><span class="n">ref</span><span class="o">.</span><span class="n">content</span><span class="mf">.0</span><span class="o">=</span><span class="n">sha256</span><span class="p">:</span><span class="n">df57482065789980ee9445b1dd79ab1b7b3d1dc26b6867d94470af969a64c8e6</span>
+<span class="n">containerd</span><span class="o">.</span><span class="n">io</span><span class="o">/</span><span class="n">gc</span><span class="o">.</span><span class="n">ref</span><span class="o">.</span><span class="n">content</span><span class="mf">.1</span><span class="o">=</span><span class="n">sha256</span><span class="p">:</span><span class="mi">123275</span><span class="n">d6e508d282237a22fefa5aef822b719a06496444ea89efa65da523fc4b</span>
+<span class="n">containerd</span><span class="o">.</span><span class="n">io</span><span class="o">/</span><span class="n">gc</span><span class="o">.</span><span class="n">ref</span><span class="o">.</span><span class="n">content</span><span class="mf">.2</span><span class="o">=</span><span class="n">sha256</span><span class="p">:</span><span class="n">f2edbd6a658e04d559c1bec36d838006bbdcb39d8fb9033ed43d2014ac497774</span>
+<span class="n">containerd</span><span class="o">.</span><span class="n">io</span><span class="o">/</span><span class="n">gc</span><span class="o">.</span><span class="n">ref</span><span class="o">.</span><span class="n">content</span><span class="mf">.3</span><span class="o">=</span><span class="n">sha256</span><span class="p">:</span><span class="mi">66960</span><span class="n">bede47c1a193710cf8bfa7bf5f50bc46374260923df1db1c423b52153ac</span>
+<span class="n">containerd</span><span class="o">.</span><span class="n">io</span><span class="o">/</span><span class="n">gc</span><span class="o">.</span><span class="n">ref</span><span class="o">.</span><span class="n">content</span><span class="mf">.4</span><span class="o">=</span><span class="n">sha256</span><span class="p">:</span><span class="mi">79</span><span class="n">dc0b596c9027416a627a6237bd080ac9d87f92b60f1ce145c566632839bce7</span>
+<span class="n">containerd</span><span class="o">.</span><span class="n">io</span><span class="o">/</span><span class="n">gc</span><span class="o">.</span><span class="n">ref</span><span class="o">.</span><span class="n">content</span><span class="mf">.5</span><span class="o">=</span><span class="n">sha256</span><span class="p">:</span><span class="n">de36df38e0b6c0e7f29913c68884a0323207c07cd7c1eba71d5618f525ac2ba6</span>
+<span class="n">containerd</span><span class="o">.</span><span class="n">io</span><span class="o">/</span><span class="n">gc</span><span class="o">.</span><span class="n">ref</span><span class="o">.</span><span class="n">content</span><span class="mf">.6</span><span class="o">=</span><span class="n">sha256</span><span class="p">:</span><span class="mi">602</span><span class="n">cd484ff92015489f7b9cf9cbd77ac392997374b1cc42937773f5bac1ff43b</span>
+</pre></div>
+</div>
+<p>These are precisely those children of the manifest - the config and layers - that are stored in our content store.</p>
+</section>
+<section id="index-labels">
+<h5>Index Labels<a class="headerlink" href="#index-labels" title="Permalink to this headline">#</a></h5>
+<p>The labels on the index also begin with <code class="docutils literal notranslate"><span class="pre">containerd.io/gc.ref</span></code>, indicating that they are used to control
+garbage collection. An index has several “children”, i.e. the manifests, one for each platform, as discussed above.
+We want to ensure that as long as the index remains around, the children do not get garbage collected.
+Thus, we have labels referencing each child, <code class="docutils literal notranslate"><span class="pre">containerd.io/gc.ref.content.&lt;index&gt;</span></code>.</p>
+<p>In our example, the index is <code class="docutils literal notranslate"><span class="pre">sha256:1d0b903e3770c2c3c79961b73a53e963f4fd4b2674c2c4911472e8a054cb5728</span></code>, and the labels are as follows:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">containerd</span><span class="o">.</span><span class="n">io</span><span class="o">/</span><span class="n">gc</span><span class="o">.</span><span class="n">ref</span><span class="o">.</span><span class="n">content</span><span class="mf">.0</span><span class="o">=</span><span class="n">sha256</span><span class="p">:</span><span class="n">a5aae2581826d13e906ff5c961d4c2817a9b96c334fd97b072d976990384156a</span>
+<span class="n">containerd</span><span class="o">.</span><span class="n">io</span><span class="o">/</span><span class="n">gc</span><span class="o">.</span><span class="n">ref</span><span class="o">.</span><span class="n">content</span><span class="mf">.1</span><span class="o">=</span><span class="n">sha256</span><span class="p">:</span><span class="mi">4</span><span class="n">ff8940144391ecd5e1632d0c427d95f4a8d2bb4a72b7e3898733352350d9ab3</span>
+<span class="n">containerd</span><span class="o">.</span><span class="n">io</span><span class="o">/</span><span class="n">gc</span><span class="o">.</span><span class="n">ref</span><span class="o">.</span><span class="n">content</span><span class="mf">.2</span><span class="o">=</span><span class="n">sha256</span><span class="p">:</span><span class="n">ce541c3e2570b5a05d40e7fc01f87fc1222a701c81f95e7e6f2ef6df1c6e25e7</span>
+<span class="n">containerd</span><span class="o">.</span><span class="n">io</span><span class="o">/</span><span class="n">gc</span><span class="o">.</span><span class="n">ref</span><span class="o">.</span><span class="n">content</span><span class="mf">.3</span><span class="o">=</span><span class="n">sha256</span><span class="p">:</span><span class="mi">535</span><span class="n">ee258100feeeb525d4793c16c7e58147c105231d7d05ffc9c84b56750f233</span>
+<span class="n">containerd</span><span class="o">.</span><span class="n">io</span><span class="o">/</span><span class="n">gc</span><span class="o">.</span><span class="n">ref</span><span class="o">.</span><span class="n">content</span><span class="mf">.4</span><span class="o">=</span><span class="n">sha256</span><span class="p">:</span><span class="mi">0</span><span class="n">f3b047f2789547c58634ce88d71c7856999b2afc8b859b7adb5657043984b26</span>
+<span class="n">containerd</span><span class="o">.</span><span class="n">io</span><span class="o">/</span><span class="n">gc</span><span class="o">.</span><span class="n">ref</span><span class="o">.</span><span class="n">content</span><span class="mf">.5</span><span class="o">=</span><span class="n">sha256</span><span class="p">:</span><span class="n">bfc45f499a9393aef091057f3d067ff7129ae9fb30d9f31054bafe96ca30b8d6</span>
+<span class="n">containerd</span><span class="o">.</span><span class="n">io</span><span class="o">/</span><span class="n">gc</span><span class="o">.</span><span class="n">ref</span><span class="o">.</span><span class="n">content</span><span class="mf">.6</span><span class="o">=</span><span class="n">sha256</span><span class="p">:</span><span class="mf">3198e1</span><span class="n">f1707d977939154a57918d360a172c575bddeac875cb26ca6f4d30dc1c</span>
+<span class="n">containerd</span><span class="o">.</span><span class="n">io</span><span class="o">/</span><span class="n">gc</span><span class="o">.</span><span class="n">ref</span><span class="o">.</span><span class="n">content</span><span class="mf">.7</span><span class="o">=</span><span class="n">sha256</span><span class="p">:</span><span class="mi">24</span><span class="n">a15cc9366e1557db079a987e63b98a5abf4dee4356a096442f53ddc8b9c7e9</span>
+</pre></div>
+</div>
+<p>Notice that there are 8 children to the index, but all of them are for platforms other than ours, <code class="docutils literal notranslate"><span class="pre">linux/amd64</span></code>,
+and thus only one of them, <code class="docutils literal notranslate"><span class="pre">sha256:a5aae2581826d13e906ff5c961d4c2817a9b96c334fd97b072d976990384156a</span></code> actually is
+in our content store. That doesn’t hurt; it just means that the others will not be garbage collected either. Since
+they aren’t there, they won’t be removed.</p>
+</section>
+</section>
+</section>
+<section id="snapshots">
+<h3>Snapshots<a class="headerlink" href="#snapshots" title="Permalink to this headline">#</a></h3>
+<p>The content in the content store is immutable, but also in formats that often are unusable. For example,
+most container layers are in a tar-gzip format. One cannot simply mount a tar-gzip file. Even if one could,
+we want to leave our immutable content not only unchanged, but unchangeable, even by accident, i.e. immutable.</p>
+<p>In order to use it, we create snapshots of the content.</p>
+<p>The process is as follows:</p>
+<ol class="arabic simple">
+<li><p>The snapshotter creates a snapshot from the parent. In the case of the first layer, that is blank. This is now an “active” snapshot.</p></li>
+<li><p>The diff applier, which has knowledge of the internal format of the layer blob, applies the layer blob to the active snapshot.</p></li>
+<li><p>The snapshotter commits the snapshot after the diff has been applied. This is now a “committed” snapshot.</p></li>
+<li><p>The committed snapshot is used as the parent for the next layer.</p></li>
+</ol>
+<p>Returning to our example, each layer will have a corresponding immutable snapshot layer. Recalling that
+our example has 6 layers, we expect to see 6 committed snapshots. The output has been sorted to make viewing
+easier; it matches the layers from the content store and manifest itself.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># ctr snapshot ls</span>
+<span class="n">KEY</span>                                                                     <span class="n">PARENT</span>                                                                  <span class="n">KIND</span>
+<span class="n">sha256</span><span class="p">:</span><span class="n">b60e5c3bcef2f42ec42648b3acf7baf6de1fa780ca16d9180f3b4a3f266fe7bc</span>                                                                         <span class="n">Committed</span>
+<span class="n">sha256</span><span class="p">:</span><span class="n">c2cba74b5b43db78068241279a3225ca4f9639c17a5f0ce019489ee71b4382a5</span> <span class="n">sha256</span><span class="p">:</span><span class="n">b60e5c3bcef2f42ec42648b3acf7baf6de1fa780ca16d9180f3b4a3f266fe7bc</span> <span class="n">Committed</span>
+<span class="n">sha256</span><span class="p">:</span><span class="mi">315768</span><span class="n">cd0d297e3cb707360f8dde646419940b42e055845a160880cf98b5a242</span> <span class="n">sha256</span><span class="p">:</span><span class="n">c2cba74b5b43db78068241279a3225ca4f9639c17a5f0ce019489ee71b4382a5</span> <span class="n">Committed</span>
+<span class="n">sha256</span><span class="p">:</span><span class="mi">13</span><span class="n">aa829f25ce405c1c5f40e0449b9270ce162ac7e4c2a81359df6fe09f939afd</span> <span class="n">sha256</span><span class="p">:</span><span class="mi">315768</span><span class="n">cd0d297e3cb707360f8dde646419940b42e055845a160880cf98b5a242</span> <span class="n">Committed</span>
+<span class="n">sha256</span><span class="p">:</span><span class="mi">814</span><span class="n">ff1c8753c9cd3942089a2401f1806a1133f27b6875bcad7b7e68846e205e4</span> <span class="n">sha256</span><span class="p">:</span><span class="mi">13</span><span class="n">aa829f25ce405c1c5f40e0449b9270ce162ac7e4c2a81359df6fe09f939afd</span> <span class="n">Committed</span>
+<span class="n">sha256</span><span class="p">:</span><span class="mi">87806</span><span class="n">a591ce894ff5c699c28fe02093d6cdadd6b1ad86819acea05ccb212ff3d</span> <span class="n">sha256</span><span class="p">:</span><span class="mi">814</span><span class="n">ff1c8753c9cd3942089a2401f1806a1133f27b6875bcad7b7e68846e205e4</span> <span class="n">Committed</span>
+</pre></div>
+</div>
+<section id="parents">
+<h4>Parents<a class="headerlink" href="#parents" title="Permalink to this headline">#</a></h4>
+<p>Each snapshot has a parent, except for the root. It is a tree, or a stacked cake, starting with the first layer.
+This matches how the layers are built, as layers.</p>
+</section>
+<section id="name">
+<h4>Name<a class="headerlink" href="#name" title="Permalink to this headline">#</a></h4>
+<p>The key, or name, for the snapshot does not match the hash from the content store. This is because the hash from the
+content store is the hash of the <em>original</em> content, in this case tar-gzipped. The snapshot expands it out into the
+filesystem to make it useful. It also does not match the uncompressed content, i.e. the tar file without gzip, and as
+given on the label <code class="docutils literal notranslate"><span class="pre">containerd.io/uncompressed</span></code>.</p>
+<p>Rather the name is the result of applying the layer to the previous one and hashing it. By that logic, the very root
+of the tree, the first layer, should have the same hash and name as the uncompressed value of the first layer blob.
+Indeed, it does. The root layer is <code class="docutils literal notranslate"><span class="pre">sha256:123275d6e508d282237a22fefa5aef822b719a06496444ea89efa65da523fc4b</span></code>
+which, when uncompressed, has the value <code class="docutils literal notranslate"><span class="pre">sha256:b60e5c3bcef2f42ec42648b3acf7baf6de1fa780ca16d9180f3b4a3f266fe7bc</span></code>,
+which is the first layer in the snapshot, and also the label on that layer in the content store:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">sha256</span><span class="p">:</span><span class="mi">123275</span><span class="n">d6e508d282237a22fefa5aef822b719a06496444ea89efa65da523fc4b</span>	<span class="mf">27.1</span> <span class="n">MB</span>		<span class="mi">6</span> <span class="n">minutes</span>	<span class="n">containerd</span><span class="o">.</span><span class="n">io</span><span class="o">/</span><span class="n">uncompressed</span><span class="o">=</span><span class="n">sha256</span><span class="p">:</span><span class="n">b60e5c3bcef2f42ec42648b3acf7baf6de1fa780ca16d9180f3b4a3f266fe7bc</span>
+</pre></div>
+</div>
+</section>
+<section id="final-layer">
+<h4>Final Layer<a class="headerlink" href="#final-layer" title="Permalink to this headline">#</a></h4>
+<p>The final, or top, layer, is the point at which you would want to create an active snapshot to start a container.
+Thus, we would need to track it. This is exactly the label that is placed on the config. In our example, the
+config is at <code class="docutils literal notranslate"><span class="pre">sha256:df57482065789980ee9445b1dd79ab1b7b3d1dc26b6867d94470af969a64c8e6</span></code> and had the label
+<code class="docutils literal notranslate"><span class="pre">containerd.io/gc.ref.snapshot.overlayfs=sha256:87806a591ce894ff5c699c28fe02093d6cdadd6b1ad86819acea05ccb212ff3d</span></code>.</p>
+<p>Looking at our snapshots, the value of the final layer of the stack is, indeed, that:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">sha256</span><span class="p">:</span><span class="mi">87806</span><span class="n">a591ce894ff5c699c28fe02093d6cdadd6b1ad86819acea05ccb212ff3d</span> <span class="n">sha256</span><span class="p">:</span><span class="mi">814</span><span class="n">ff1c8753c9cd3942089a2401f1806a1133f27b6875bcad7b7e68846e205e4</span> <span class="n">Committed</span>
+</pre></div>
+</div>
+<p>Note as well, that the label on the config in the content store starts with <code class="docutils literal notranslate"><span class="pre">containerd.io/gc.ref</span></code>. This is
+a garbage collection label. It is this label that keeps the garbage collector from removing the snapshot.
+Because the config has a reference to it, the top layer is “protected” from garbage collection. This layer,
+in turn, depends on the next layer down, so it is protected from collection, and so on until the root or base layer.</p>
+</section>
+</section>
+<section id="container">
+<h3>Container<a class="headerlink" href="#container" title="Permalink to this headline">#</a></h3>
+<p>With the above in place, we know how to create an active snapshot that is useful for the container. We simply
+need to <a class="reference external" href="https://godoc.org/github.com/containerd/containerd/snapshots#Snapshotter">Prepare()</a> the active snapshot,
+passing it an ID and the parent, in this case the top layer of committed snapshots.</p>
+<p>Thus, the steps are:</p>
+<ol class="arabic simple">
+<li><p>Get the content into the content store, either via <a class="reference external" href="https://godoc.org/github.com/containerd/containerd#Client.Pull">Pull()</a>, or via loading it in the <a class="reference external" href="https://godoc.org/github.com/containerd/containerd/content#Store">content.Store API</a></p></li>
+<li><p>Unpack the image to create committed snapshots for each layer, using <a class="reference external" href="https://godoc.org/github.com/containerd/containerd#Image">image.Unpack()</a>. Alternatively, if you use <a class="reference external" href="https://godoc.org/github.com/containerd/containerd#Client.Pull">Pull()</a>, you can pass it an option to unpack when pulling, using <a class="reference external" href="https://godoc.org/github.com/containerd/containerd#WithPullUnpack">WithPullUnpack()</a></p></li>
+<li><p>Create an active snapshot using <a class="reference external" href="https://godoc.org/github.com/containerd/containerd/snapshots#Snapshotter">Prepare()</a>. You can skip this step if you plan on creating a container, as you can pass it as an option to the next step.</p></li>
+<li><p>Create a container using <a class="reference external" href="https://godoc.org/github.com/containerd/containerd#Client.NewContainer">NewContainer()</a>, optionally telling it to create a snapshot with <a class="reference external" href="https://godoc.org/github.com/containerd/containerd#WithNewSnapshot">WithNewSnapshot()</a></p></li>
+</ol>
+</section>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="garbage-collection.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">Garbage Collection</div>
+              </div>
+              <svg><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="ops.html">
+              <svg><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">containerd for Ops and Admins</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2022, Kazuyoshi Kato
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            <div class="icons">
+              
+            </div>
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            Contents
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Content Flow</a><ul>
+<li><a class="reference internal" href="#content-areas">Content Areas</a><ul>
+<li><a class="reference internal" href="#image-format">Image Format</a></li>
+<li><a class="reference internal" href="#content-store">Content Store</a><ul>
+<li><a class="reference internal" href="#labels">Labels</a><ul>
+<li><a class="reference internal" href="#layer-labels">Layer Labels</a></li>
+<li><a class="reference internal" href="#config-labels">Config Labels</a></li>
+<li><a class="reference internal" href="#manifest-labels">Manifest Labels</a></li>
+<li><a class="reference internal" href="#index-labels">Index Labels</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a class="reference internal" href="#snapshots">Snapshots</a><ul>
+<li><a class="reference internal" href="#parents">Parents</a></li>
+<li><a class="reference internal" href="#name">Name</a></li>
+<li><a class="reference internal" href="#final-layer">Final Layer</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#container">Container</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script data-url_root="./" id="documentation_options" src="_static/documentation_options.js"></script>
+    <script src="_static/jquery.js"></script>
+    <script src="_static/underscore.js"></script>
+    <script src="_static/doctools.js"></script>
+    <script src="_static/scripts/furo.js"></script>
+    </body>
+</html>

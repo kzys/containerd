@@ -1,0 +1,687 @@
+<!doctype html>
+<html class="no-js">
+  <head><meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <meta name="color-scheme" content="light dark"><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
+<link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="CRICTL User Guide" href="crictl.html" /><link rel="prev" title="Client options" href="../client-opts.html" />
+
+    <meta name="generator" content="sphinx-4.4.0, furo 2022.03.04"/>
+        <title>CRI Plugin Config Guide - containerd documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?digest=935aa2abcc5c1da4283d1dc201fb1f0add16d23a" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?digest=25ceb02ed1c46dc30f2321ff83e92799f69dfdb9" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f8f8f8;
+  --color-code-foreground: black;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-half" viewBox="0 0 24 24">
+    <title>Auto light/dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-shadow">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M13 12h5" />
+      <path d="M13 15h4" />
+      <path d="M13 18h1" />
+      <path d="M13 9h4" />
+      <path d="M13 6h1" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc">
+<label class="overlay sidebar-overlay" for="__navigation">
+  <div class="visually-hidden">Hide navigation sidebar</div>
+</label>
+<label class="overlay toc-overlay" for="__toc">
+  <div class="visually-hidden">Hide table of contents sidebar</div>
+</label>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <div class="visually-hidden">Toggle site navigation sidebar</div>
+        <i class="icon"><svg><use href="#svg-menu"></use></svg></i>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../index.html"><div class="brand">containerd  documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle">
+          <div class="visually-hidden">Toggle Light / Dark / Auto color theme</div>
+          <svg class="theme-icon-when-auto"><use href="#svg-sun-half"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <div class="visually-hidden">Toggle table of contents sidebar</div>
+        <i class="icon"><svg><use href="#svg-toc"></use></svg></i>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
+  
+  
+  <span class="sidebar-brand-text">containerd  documentation</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
+  <input class="sidebar-search" placeholder=Search name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../ops.html">containerd for Ops and Admins</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../content-flow.html">Content Flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../garbage-collection.html">Garbage Collection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../hosts.html">Registry Configuration - Introduction</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../hosts.html#registry-configuration-examples">Registry Configuration - Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../hosts.html#hosts-toml-content-description-detail">hosts.toml Content Description - Detail</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Advanced</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../namespaces.html">containerd Namespaces and Multi-Tenancy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../remote-snapshotter.html">Remote Snapshotter</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tracing.html">Tracing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../rootless.html">Running containerd as a non-root user</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Developing containerd client</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../getting-started.html">Getting started with containerd</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../client-opts.html">Client options</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">CRI</span></p>
+<ul class="current">
+<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">CRI Plugin Config Guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="crictl.html">CRICTL User Guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="decryption.html">Configure Image Decryption</a></li>
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Install Containerd with Release Tarball</a></li>
+<li class="toctree-l1"><a class="reference internal" href="proposal.html">Containerd CRI Integration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="registry.html">Configure Image Registry</a></li>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">CRI Plugin Testing Guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture.html">Architecture of The CRI Plugin</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container"><div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle">
+              <div class="visually-hidden">Toggle Light / Dark / Auto color theme</div>
+              <svg class="theme-icon-when-auto"><use href="#svg-sun-half"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <div class="visually-hidden">Toggle table of contents sidebar</div>
+            <i class="icon"><svg><use href="#svg-toc"></use></svg></i>
+          </label>
+        </div>
+        <article role="main">
+          <section id="cri-plugin-config-guide">
+<h1>CRI Plugin Config Guide<a class="headerlink" href="#cri-plugin-config-guide" title="Permalink to this headline">#</a></h1>
+<p>This document provides the description of the CRI plugin configuration.
+The CRI plugin config is part of the containerd config (default
+path: <code class="docutils literal notranslate"><span class="pre">/etc/containerd/config.toml</span></code>).</p>
+<p>See <a class="reference external" href="https://github.com/containerd/containerd/blob/main/docs/ops.md">here</a>
+for more information about containerd config.</p>
+<p>The explanation and default value of each configuration item are as follows:</p>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="c1"># Use config version 2 to enable new configuration fields.</span><span class="w"></span>
+<span class="c1"># Config file is parsed as version 1 by default.</span><span class="w"></span>
+<span class="c1"># Version 2 uses long plugin names, i.e. "io.containerd.grpc.v1.cri" vs "cri".</span><span class="w"></span>
+<span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="w"></span>
+
+<span class="c1"># The 'plugins."io.containerd.grpc.v1.cri"' table contains all of the server options.</span><span class="w"></span>
+<span class="k">[plugins."io.containerd.grpc.v1.cri"]</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># disable_tcp_service disables serving CRI on the TCP server.</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># Note that a TCP server is enabled for containerd if TCPAddress is set in section [grpc].</span><span class="w"></span>
+<span class="w">  </span><span class="n">disable_tcp_service</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># stream_server_address is the ip address streaming server is listening on.</span><span class="w"></span>
+<span class="w">  </span><span class="n">stream_server_address</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"127.0.0.1"</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># stream_server_port is the port streaming server is listening on.</span><span class="w"></span>
+<span class="w">  </span><span class="n">stream_server_port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"0"</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># stream_idle_timeout is the maximum time a streaming connection can be</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># idle before the connection is automatically closed.</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># The string is in the golang duration format, see:</span><span class="w"></span>
+<span class="w">  </span><span class="c1">#   https://golang.org/pkg/time/#ParseDuration</span><span class="w"></span>
+<span class="w">  </span><span class="n">stream_idle_timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"4h"</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># enable_selinux indicates to enable the selinux support.</span><span class="w"></span>
+<span class="w">  </span><span class="n">enable_selinux</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># selinux_category_range allows the upper bound on the category range to be set.</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># if not specified or set to 0, defaults to 1024 from the selinux package.</span><span class="w"></span>
+<span class="w">  </span><span class="n">selinux_category_range</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1024</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># sandbox_image is the image used by sandbox container.</span><span class="w"></span>
+<span class="w">  </span><span class="n">sandbox_image</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"k8s.gcr.io/pause:3.6"</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># stats_collect_period is the period (in seconds) of snapshots stats collection.</span><span class="w"></span>
+<span class="w">  </span><span class="n">stats_collect_period</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># enable_tls_streaming enables the TLS streaming support.</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># It generates a self-sign certificate unless the following x509_key_pair_streaming are both set.</span><span class="w"></span>
+<span class="w">  </span><span class="n">enable_tls_streaming</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># tolerate_missing_hugetlb_controller if set to false will error out on create/update</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># container requests with huge page limits if the cgroup controller for hugepages is not present.</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># This helps with supporting Kubernetes &lt;=1.18 out of the box. (default is `true`)</span><span class="w"></span>
+<span class="w">  </span><span class="n">tolerate_missing_hugetlb_controller</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># ignore_image_defined_volumes ignores volumes defined by the image. Useful for better resource</span><span class="w"></span>
+<span class="w">	</span><span class="c1"># isolation, security and early detection of issues in the mount configuration when using</span><span class="w"></span>
+<span class="w">	</span><span class="c1"># ReadOnlyRootFilesystem since containers won't silently mount a temporary volume.</span><span class="w"></span>
+<span class="w">  </span><span class="n">ignore_image_defined_volumes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># netns_mounts_under_state_dir places all mounts for network namespaces under StateDir/netns</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># instead of being placed under the hardcoded directory /var/run/netns. Changing this setting</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># requires that all containers are deleted.</span><span class="w"></span>
+<span class="w">  </span><span class="n">netns_mounts_under_state_dir</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># 'plugins."io.containerd.grpc.v1.cri".x509_key_pair_streaming' contains a x509 valid key pair to stream with tls.</span><span class="w"></span>
+<span class="w">  </span><span class="k">[plugins."io.containerd.grpc.v1.cri".x509_key_pair_streaming]</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># tls_cert_file is the filepath to the certificate paired with the "tls_key_file"</span><span class="w"></span>
+<span class="w">    </span><span class="n">tls_cert_file</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">""</span><span class="w"></span>
+
+<span class="w">    </span><span class="c1"># tls_key_file is the filepath to the private key paired with the "tls_cert_file"</span><span class="w"></span>
+<span class="w">    </span><span class="n">tls_key_file</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">""</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># max_container_log_line_size is the maximum log line size in bytes for a container.</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># Log line longer than the limit will be split into multiple lines. -1 means no</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># limit.</span><span class="w"></span>
+<span class="w">  </span><span class="n">max_container_log_line_size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">16384</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># disable_cgroup indicates to disable the cgroup support.</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># This is useful when the daemon does not have permission to access cgroup.</span><span class="w"></span>
+<span class="w">  </span><span class="n">disable_cgroup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># disable_apparmor indicates to disable the apparmor support.</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># This is useful when the daemon does not have permission to access apparmor.</span><span class="w"></span>
+<span class="w">  </span><span class="n">disable_apparmor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># restrict_oom_score_adj indicates to limit the lower bound of OOMScoreAdj to</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># the containerd's current OOMScoreAdj.</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># This is useful when the containerd does not have permission to decrease OOMScoreAdj.</span><span class="w"></span>
+<span class="w">  </span><span class="n">restrict_oom_score_adj</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># max_concurrent_downloads restricts the number of concurrent downloads for each image.</span><span class="w"></span>
+<span class="w">  </span><span class="n">max_concurrent_downloads</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># disable_proc_mount disables Kubernetes ProcMount support. This MUST be set to `true`</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># when using containerd with Kubernetes &lt;=1.11.</span><span class="w"></span>
+<span class="w">  </span><span class="n">disable_proc_mount</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># unset_seccomp_profile is the seccomp profile containerd/cri will use if the seccomp</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># profile requested over CRI is unset (or nil) for a pod/container (otherwise if this field is not set the</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># default unset profile will map to `unconfined`)</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># Note: The default unset seccomp profile should not be confused with the seccomp profile</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># used in CRI when the runtime default seccomp profile is requested. In the later case, the</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># default is set by the following code (https://github.com/containerd/containerd/blob/main/contrib/seccomp/seccomp_default.go).</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># To summarize, there are two different seccomp defaults, the unset default used when the CRI request is</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># set to nil or `unconfined`, and the default used when the runtime default seccomp profile is requested.</span><span class="w"></span>
+<span class="w">  </span><span class="n">unset_seccomp_profile</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">""</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># enable_unprivileged_ports configures net.ipv4.ip_unprivileged_port_start=0</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># for all containers which are not using host network</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># and if it is not overwritten by PodSandboxConfig</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># Note that currently default is set to disabled but target change it in future, see:</span><span class="w"></span>
+<span class="w">  </span><span class="c1">#   [k8s discussion](https://github.com/kubernetes/kubernetes/issues/102612)</span><span class="w"></span>
+<span class="w">  </span><span class="n">enable_unprivileged_ports</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># enable_unprivileged_icmp configures net.ipv4.ping_group_range="0 2147483647"</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># for all containers which are not using host network, are not running in user namespace</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># and if it is not overwritten by PodSandboxConfig</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># Note that currently default is set to disabled but target change it in future together with enable_unprivileged_ports</span><span class="w"></span>
+<span class="w">  </span><span class="n">enable_unprivileged_icmp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># 'plugins."io.containerd.grpc.v1.cri".containerd' contains config related to containerd</span><span class="w"></span>
+<span class="w">  </span><span class="k">[plugins."io.containerd.grpc.v1.cri".containerd]</span><span class="w"></span>
+
+<span class="w">    </span><span class="c1"># snapshotter is the snapshotter used by containerd.</span><span class="w"></span>
+<span class="w">    </span><span class="n">snapshotter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"overlayfs"</span><span class="w"></span>
+
+<span class="w">    </span><span class="c1"># no_pivot disables pivot-root (linux only), required when running a container in a RamDisk with runc.</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># This only works for runtime type "io.containerd.runtime.v1.linux".</span><span class="w"></span>
+<span class="w">    </span><span class="n">no_pivot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w"></span>
+
+<span class="w">    </span><span class="c1"># disable_snapshot_annotations disables to pass additional annotations (image</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># related information) to snapshotters. These annotations are required by</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># stargz snapshotter (https://github.com/containerd/stargz-snapshotter)</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># changed to default true with https://github.com/containerd/containerd/pull/4665 and subsequent service refreshes.</span><span class="w"></span>
+<span class="w">    </span><span class="n">disable_snapshot_annotations</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w"></span>
+
+<span class="w">    </span><span class="c1"># discard_unpacked_layers allows GC to remove layers from the content store after</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># successfully unpacking these layers to the snapshotter.</span><span class="w"></span>
+<span class="w">    </span><span class="n">discard_unpacked_layers</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w"></span>
+
+<span class="w">    </span><span class="c1"># default_runtime_name is the default runtime name to use.</span><span class="w"></span>
+<span class="w">    </span><span class="n">default_runtime_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"runc"</span><span class="w"></span>
+
+<span class="w">    </span><span class="c1"># ignore_rdt_not_enabled_errors disables RDT related errors when RDT</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># support has not been enabled. Intel RDT is a technology for cache and</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># memory bandwidth management. By default, trying to set the RDT class of</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># a container via annotations produces an error if RDT hasn't been enabled.</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># This config option practically enables a "soft" mode for RDT where these</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># errors are ignored and the container gets no RDT class.</span><span class="w"></span>
+<span class="w">    </span><span class="n">ignore_rdt_not_enabled_errors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w"></span>
+
+<span class="w">    </span><span class="c1"># 'plugins."io.containerd.grpc.v1.cri".containerd.default_runtime' is the runtime to use in containerd.</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># DEPRECATED: use `default_runtime_name` and `plugins."io.containerd.grpc.v1.cri".containerd.runtimes` instead.</span><span class="w"></span>
+<span class="w">    </span><span class="k">[plugins."io.containerd.grpc.v1.cri".containerd.default_runtime]</span><span class="w"></span>
+
+<span class="w">    </span><span class="c1"># 'plugins."io.containerd.grpc.v1.cri".containerd.untrusted_workload_runtime' is a runtime to run untrusted workloads on it.</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># DEPRECATED: use `untrusted` runtime in `plugins."io.containerd.grpc.v1.cri".containerd.runtimes` instead.</span><span class="w"></span>
+<span class="w">    </span><span class="k">[plugins."io.containerd.grpc.v1.cri".containerd.untrusted_workload_runtime]</span><span class="w"></span>
+
+<span class="w">    </span><span class="c1"># 'plugins."io.containerd.grpc.v1.cri".containerd.runtimes' is a map from CRI RuntimeHandler strings, which specify types</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># of runtime configurations, to the matching configurations.</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># In this example, 'runc' is the RuntimeHandler string to match.</span><span class="w"></span>
+<span class="w">    </span><span class="k">[plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runc]</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># runtime_type is the runtime type to use in containerd.</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># The default value is "io.containerd.runc.v2" since containerd 1.4.</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># The default value was "io.containerd.runc.v1" in containerd 1.3, "io.containerd.runtime.v1.linux" in prior releases.</span><span class="w"></span>
+<span class="w">      </span><span class="n">runtime_type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"io.containerd.runc.v2"</span><span class="w"></span>
+
+<span class="w">      </span><span class="c1"># pod_annotations is a list of pod annotations passed to both pod</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># sandbox as well as container OCI annotations. Pod_annotations also</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># supports golang path match pattern - https://golang.org/pkg/path/#Match.</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># e.g. ["runc.com.*"], ["*.runc.com"], ["runc.com/*"].</span><span class="w"></span>
+<span class="w">      </span><span class="c1">#</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># For the naming convention of annotation keys, please reference:</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># * Kubernetes: https://kubernetes.io/docs/concepts/overview/working-with-objects/annotations/#syntax-and-character-set</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># * OCI: https://github.com/opencontainers/image-spec/blob/master/annotations.md</span><span class="w"></span>
+<span class="w">      </span><span class="n">pod_annotations</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[]</span><span class="w"></span>
+
+<span class="w">      </span><span class="c1"># container_annotations is a list of container annotations passed through to the OCI config of the containers.</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># Container annotations in CRI are usually generated by other Kubernetes node components (i.e., not users).</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># Currently, only device plugins populate the annotations.</span><span class="w"></span>
+<span class="w">      </span><span class="n">container_annotations</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[]</span><span class="w"></span>
+
+<span class="w">      </span><span class="c1"># privileged_without_host_devices allows overloading the default behaviour of passing host</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># devices through to privileged containers. This is useful when using a runtime where it does</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># not make sense to pass host devices to the container when privileged. Defaults to false -</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># i.e pass host devices through to privileged containers.</span><span class="w"></span>
+<span class="w">      </span><span class="n">privileged_without_host_devices</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w"></span>
+
+<span class="w">      </span><span class="c1"># base_runtime_spec is a file path to a JSON file with the OCI spec that will be used as the base spec that all</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># container's are created from.</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># Use containerd's `ctr oci spec &gt; /etc/containerd/cri-base.json` to output initial spec file.</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># Spec files are loaded at launch, so containerd daemon must be restarted on any changes to refresh default specs.</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># Still running containers and restarted containers will still be using the original spec from which that container was created.</span><span class="w"></span>
+<span class="w">      </span><span class="n">base_runtime_spec</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">""</span><span class="w"></span>
+
+<span class="w">      </span><span class="c1"># conf_dir is the directory in which the admin places a CNI conf.</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># this allows a different CNI conf for the network stack when a different runtime is being used.</span><span class="w"></span>
+<span class="w">      </span><span class="n">cni_conf_dir</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"/etc/cni/net.d"</span><span class="w"></span>
+
+<span class="w">      </span><span class="c1"># cni_max_conf_num specifies the maximum number of CNI plugin config files to</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># load from the CNI config directory. By default, only 1 CNI plugin config</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># file will be loaded. If you want to load multiple CNI plugin config files</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># set max_conf_num to the number desired. Setting cni_max_config_num to 0 is</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># interpreted as no limit is desired and will result in all CNI plugin</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># config files being loaded from the CNI config directory.</span><span class="w"></span>
+<span class="w">      </span><span class="n">cni_max_conf_num</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w"></span>
+
+<span class="w">      </span><span class="c1"># 'plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runc.options' is options specific to</span><span class="w"></span>
+<span class="w">      </span><span class="c1"># "io.containerd.runc.v1" and "io.containerd.runc.v2". Its corresponding options type is:</span><span class="w"></span>
+<span class="w">      </span><span class="c1">#   https://github.com/containerd/containerd/blob/v1.3.2/runtime/v2/runc/options/oci.pb.go#L26 .</span><span class="w"></span>
+<span class="w">      </span><span class="k">[plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runc.options]</span><span class="w"></span>
+<span class="w">        </span><span class="c1"># NoPivotRoot disables pivot root when creating a container.</span><span class="w"></span>
+<span class="w">        </span><span class="n">NoPivotRoot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w"></span>
+
+<span class="w">        </span><span class="c1"># NoNewKeyring disables new keyring for the container.</span><span class="w"></span>
+<span class="w">        </span><span class="n">NoNewKeyring</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w"></span>
+
+<span class="w">        </span><span class="c1"># ShimCgroup places the shim in a cgroup.</span><span class="w"></span>
+<span class="w">        </span><span class="n">ShimCgroup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">""</span><span class="w"></span>
+
+<span class="w">        </span><span class="c1"># IoUid sets the I/O's pipes uid.</span><span class="w"></span>
+<span class="w">        </span><span class="n">IoUid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="w"></span>
+
+<span class="w">        </span><span class="c1"># IoGid sets the I/O's pipes gid.</span><span class="w"></span>
+<span class="w">        </span><span class="n">IoGid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="w"></span>
+
+<span class="w">        </span><span class="c1"># BinaryName is the binary name of the runc binary.</span><span class="w"></span>
+<span class="w">        </span><span class="n">BinaryName</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">""</span><span class="w"></span>
+
+<span class="w">        </span><span class="c1"># Root is the runc root directory.</span><span class="w"></span>
+<span class="w">        </span><span class="n">Root</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">""</span><span class="w"></span>
+
+<span class="w">        </span><span class="c1"># CriuPath is the criu binary path.</span><span class="w"></span>
+<span class="w">        </span><span class="n">CriuPath</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">""</span><span class="w"></span>
+
+<span class="w">        </span><span class="c1"># SystemdCgroup enables systemd cgroups.</span><span class="w"></span>
+<span class="w">        </span><span class="n">SystemdCgroup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w"></span>
+
+<span class="w">        </span><span class="c1"># CriuImagePath is the criu image path</span><span class="w"></span>
+<span class="w">        </span><span class="n">CriuImagePath</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">""</span><span class="w"></span>
+
+<span class="w">        </span><span class="c1"># CriuWorkPath is the criu work path.</span><span class="w"></span>
+<span class="w">        </span><span class="n">CriuWorkPath</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">""</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># 'plugins."io.containerd.grpc.v1.cri".cni' contains config related to cni</span><span class="w"></span>
+<span class="w">  </span><span class="k">[plugins."io.containerd.grpc.v1.cri".cni]</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># bin_dir is the directory in which the binaries for the plugin is kept.</span><span class="w"></span>
+<span class="w">    </span><span class="n">bin_dir</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"/opt/cni/bin"</span><span class="w"></span>
+
+<span class="w">    </span><span class="c1"># conf_dir is the directory in which the admin places a CNI conf.</span><span class="w"></span>
+<span class="w">    </span><span class="n">conf_dir</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"/etc/cni/net.d"</span><span class="w"></span>
+
+<span class="w">    </span><span class="c1"># max_conf_num specifies the maximum number of CNI plugin config files to</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># load from the CNI config directory. By default, only 1 CNI plugin config</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># file will be loaded. If you want to load multiple CNI plugin config files</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># set max_conf_num to the number desired. Setting max_config_num to 0 is</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># interpreted as no limit is desired and will result in all CNI plugin</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># config files being loaded from the CNI config directory.</span><span class="w"></span>
+<span class="w">    </span><span class="n">max_conf_num</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w"></span>
+
+<span class="w">    </span><span class="c1"># conf_template is the file path of golang template used to generate</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># cni config.</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># If this is set, containerd will generate a cni config file from the</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># template. Otherwise, containerd will wait for the system admin or cni</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># daemon to drop the config file into the conf_dir.</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># This is a temporary backward-compatible solution for kubenet users</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># who don't have a cni daemonset in production yet.</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># This will be deprecated when kubenet is deprecated.</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># See the "CNI Config Template" section for more details.</span><span class="w"></span>
+<span class="w">    </span><span class="n">conf_template</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">""</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># ip_pref specifies the strategy to use when selecting the main IP address for a pod.</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># options include:</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># * ipv4, "" - (default) select the first ipv4 address</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># * ipv6 - select the first ipv6 address</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># * cni - use the order returned by the CNI plugins, returning the first IP address from the results</span><span class="w"></span>
+<span class="w">    </span><span class="n">ip_pref</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"ipv4"</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># 'plugins."io.containerd.grpc.v1.cri".image_decryption' contains config related</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># to handling decryption of encrypted container images.</span><span class="w"></span>
+<span class="w">  </span><span class="k">[plugins."io.containerd.grpc.v1.cri".image_decryption]</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># key_model defines the name of the key model used for how the cri obtains</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># keys used for decryption of encrypted container images.</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># The [decryption document](https://github.com/containerd/containerd/blob/main/docs/cri/decryption.md)</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># contains additional information about the key models available.</span><span class="w"></span>
+<span class="w">    </span><span class="c1">#</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># Set of available string options: {"", "node"}</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># Omission of this field defaults to the empty string "", which indicates no key model,</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># disabling image decryption.</span><span class="w"></span>
+<span class="w">    </span><span class="c1">#</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># In order to use the decryption feature, additional configurations must be made.</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># The [decryption document](https://github.com/containerd/containerd/blob/main/docs/cri/decryption.md)</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># provides information of how to set up stream processors and the containerd imgcrypt decoder</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># with the appropriate key models.</span><span class="w"></span>
+<span class="w">    </span><span class="c1">#</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># Additional information:</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># * Stream processors: https://github.com/containerd/containerd/blob/main/docs/stream_processors.md</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># * Containerd imgcrypt: https://github.com/containerd/imgcrypt</span><span class="w"></span>
+<span class="w">    </span><span class="n">key_model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"node"</span><span class="w"></span>
+
+<span class="w">  </span><span class="c1"># 'plugins."io.containerd.grpc.v1.cri".registry' contains config related to</span><span class="w"></span>
+<span class="w">  </span><span class="c1"># the registry</span><span class="w"></span>
+<span class="w">  </span><span class="k">[plugins."io.containerd.grpc.v1.cri".registry]</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># config_path specifies a directory to look for the registry hosts configuration.</span><span class="w"></span>
+<span class="w">    </span><span class="c1">#</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># The cri plugin will look for and use config_path/host-namespace/hosts.toml</span><span class="w"></span>
+<span class="w">    </span><span class="c1">#   configs if present OR load certificate files as laid out in the Docker/Moby</span><span class="w"></span>
+<span class="w">    </span><span class="c1">#   specific layout https://docs.docker.com/engine/security/certificates/</span><span class="w"></span>
+<span class="w">    </span><span class="c1">#</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># If config_path is not provided defaults are used.</span><span class="w"></span>
+<span class="w">    </span><span class="c1">#</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># *** registry.configs and registry.mirrors that were a part of containerd 1.4</span><span class="w"></span>
+<span class="w">    </span><span class="c1"># are now DEPRECATED and will only be used if the config_path is not specified.</span><span class="w"></span>
+<span class="w">    </span><span class="n">config_path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">""</span><span class="w"></span>
+</pre></div>
+</div>
+<section id="registry-configuration">
+<h2>Registry Configuration<a class="headerlink" href="#registry-configuration" title="Permalink to this headline">#</a></h2>
+<p>Here is a simple example for a default registry hosts configuration. Set
+<code class="docutils literal notranslate"><span class="pre">config_path</span> <span class="pre">=</span> <span class="pre">"/etc/containerd/certs.d"</span></code> in your config.toml for containerd.
+Make a directory tree at the config path that includes <code class="docutils literal notranslate"><span class="pre">docker.io</span></code> as a directory
+representing the host namespace to be configured. Then add a <code class="docutils literal notranslate"><span class="pre">hosts.toml</span></code> file
+in the <code class="docutils literal notranslate"><span class="pre">docker.io</span></code> to configure the host namespace. It should look like this:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ tree /etc/containerd/certs.d
+/etc/containerd/certs.d
+└── docker.io
+    └── hosts.toml
+
+$ cat /etc/containerd/certs.d/docker.io/hosts.toml
+server = "https://docker.io"
+
+[host."https://registry-1.docker.io"]
+  capabilities = ["pull", "resolve"]
+</pre></div>
+</div>
+</section>
+<section id="untrusted-workload">
+<h2>Untrusted Workload<a class="headerlink" href="#untrusted-workload" title="Permalink to this headline">#</a></h2>
+<p>The recommended way to run untrusted workload is to use
+<a class="reference external" href="https://kubernetes.io/docs/concepts/containers/runtime-class/"><code class="docutils literal notranslate"><span class="pre">RuntimeClass</span></code></a> api
+introduced in Kubernetes 1.12 to select RuntimeHandlers configured to run
+untrusted workload in <code class="docutils literal notranslate"><span class="pre">plugins."io.containerd.grpc.v1.cri".containerd.runtimes</span></code>.</p>
+<p>However, if you are using the legacy <code class="docutils literal notranslate"><span class="pre">io.kubernetes.cri.untrusted-workload</span></code>pod annotation
+to request a pod be run using a runtime for untrusted workloads, the RuntimeHandler
+<code class="docutils literal notranslate"><span class="pre">plugins."io.containerd.grpc.v1.cri"cri.containerd.runtimes.untrusted</span></code> must be defined first.
+When the annotation <code class="docutils literal notranslate"><span class="pre">io.kubernetes.cri.untrusted-workload</span></code> is set to <code class="docutils literal notranslate"><span class="pre">true</span></code> the <code class="docutils literal notranslate"><span class="pre">untrusted</span></code>
+runtime will be used. For example, see
+<a class="reference external" href="https://github.com/kata-containers/documentation/blob/master/how-to/how-to-use-k8s-with-cri-containerd-and-kata.md#create-an-untrusted-pod-using-kata-containers">Create an untrusted pod using Kata Containers</a>.</p>
+</section>
+<section id="cni-config-template">
+<h2>CNI Config Template<a class="headerlink" href="#cni-config-template" title="Permalink to this headline">#</a></h2>
+<p>Ideally the cni config should be placed by system admin or cni daemon like calico,
+weaveworks etc. However, there are still users using <a class="reference external" href="https://kubernetes.io/docs/concepts/cluster-administration/network-plugins/#kubenet">kubenet</a>
+today, who don’t have a cni daemonset in production. The cni config template is
+a temporary backward-compatible solution for them. This is expected to be
+deprecated when kubenet is deprecated.</p>
+<p>The cni config template uses the <a class="reference external" href="https://golang.org/pkg/text/template/">golang
+template</a> format. Currently supported
+values are:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">.PodCIDR</span></code> is a string of the first CIDR assigned to the node.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">.PodCIDRRanges</span></code> is a string array of all CIDRs assigned to the node. It is
+usually used for
+<a class="reference external" href="https://github.com/kubernetes/enhancements/tree/master/keps/sig-network/563-dual-stack">dualstack</a> support.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">.Routes</span></code> is a string array of all routes needed. It is usually used for
+dualstack support or single stack but IPv4 or IPv6 is decided at runtime.</p></li>
+</ul>
+<p>The <a class="reference external" href="https://golang.org/pkg/text/template/#hdr-Actions">golang template actions</a>
+can be used to render the cni config. For example, you can use the following
+template to add CIDRs and routes for dualstack in the CNI config:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>"ipam": {
+  "type": "host-local",
+  "ranges": [{{range $i, $range := .PodCIDRRanges}}{{if $i}}, {{end}}[{"subnet": "{{$range}}"}]{{end}}],
+  "routes": [{{range $i, $route := .Routes}}{{if $i}}, {{end}}{"dst": "{{$route}}"}{{end}}]
+}
+</pre></div>
+</div>
+</section>
+<section id="deprecation">
+<h2>Deprecation<a class="headerlink" href="#deprecation" title="Permalink to this headline">#</a></h2>
+<p>The config options of the CRI plugin follow the <a class="reference external" href="https://kubernetes.io/docs/reference/using-api/deprecation-policy/#deprecating-a-flag-or-cli">Kubernetes deprecation
+policy of “admin-facing CLI components”</a>.</p>
+<p>In summary, when a config option is announced to be deprecated:</p>
+<ul class="simple">
+<li><p>It is kept functional for 6 months or 1 release (whichever is longer);</p></li>
+<li><p>A warning is emitted when it is used.</p></li>
+</ul>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="crictl.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">CRICTL User Guide</div>
+              </div>
+              <svg><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="../client-opts.html">
+              <svg><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">Client options</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2022, Kazuyoshi Kato
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            <div class="icons">
+              
+            </div>
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            Contents
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">CRI Plugin Config Guide</a><ul>
+<li><a class="reference internal" href="#registry-configuration">Registry Configuration</a></li>
+<li><a class="reference internal" href="#untrusted-workload">Untrusted Workload</a></li>
+<li><a class="reference internal" href="#cni-config-template">CNI Config Template</a></li>
+<li><a class="reference internal" href="#deprecation">Deprecation</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script data-url_root="../" id="documentation_options" src="../_static/documentation_options.js"></script>
+    <script src="../_static/jquery.js"></script>
+    <script src="../_static/underscore.js"></script>
+    <script src="../_static/doctools.js"></script>
+    <script src="../_static/scripts/furo.js"></script>
+    </body>
+</html>

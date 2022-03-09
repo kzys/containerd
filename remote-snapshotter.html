@@ -1,0 +1,419 @@
+<!doctype html>
+<html class="no-js">
+  <head><meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <meta name="color-scheme" content="light dark"><meta name="generator" content="Docutils 0.17.1: http://docutils.sourceforge.net/" />
+<link rel="index" title="Index" href="genindex.html" /><link rel="search" title="Search" href="search.html" /><link rel="next" title="Tracing" href="tracing.html" /><link rel="prev" title="containerd Namespaces and Multi-Tenancy" href="namespaces.html" />
+
+    <meta name="generator" content="sphinx-4.4.0, furo 2022.03.04"/>
+        <title>Remote Snapshotter - containerd documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?digest=935aa2abcc5c1da4283d1dc201fb1f0add16d23a" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?digest=25ceb02ed1c46dc30f2321ff83e92799f69dfdb9" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f8f8f8;
+  --color-code-foreground: black;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-half" viewBox="0 0 24 24">
+    <title>Auto light/dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-shadow">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M13 12h5" />
+      <path d="M13 15h4" />
+      <path d="M13 18h1" />
+      <path d="M13 9h4" />
+      <path d="M13 6h1" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc">
+<label class="overlay sidebar-overlay" for="__navigation">
+  <div class="visually-hidden">Hide navigation sidebar</div>
+</label>
+<label class="overlay toc-overlay" for="__toc">
+  <div class="visually-hidden">Hide table of contents sidebar</div>
+</label>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <div class="visually-hidden">Toggle site navigation sidebar</div>
+        <i class="icon"><svg><use href="#svg-menu"></use></svg></i>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="index.html"><div class="brand">containerd  documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle">
+          <div class="visually-hidden">Toggle Light / Dark / Auto color theme</div>
+          <svg class="theme-icon-when-auto"><use href="#svg-sun-half"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <div class="visually-hidden">Toggle table of contents sidebar</div>
+        <i class="icon"><svg><use href="#svg-toc"></use></svg></i>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="index.html">
+  
+  
+  <span class="sidebar-brand-text">containerd  documentation</span>
+  
+</a><form class="sidebar-search-container" method="get" action="search.html" role="search">
+  <input class="sidebar-search" placeholder=Search name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="ops.html">containerd for Ops and Admins</a></li>
+<li class="toctree-l1"><a class="reference internal" href="content-flow.html">Content Flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="garbage-collection.html">Garbage Collection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="hosts.html">Registry Configuration - Introduction</a></li>
+<li class="toctree-l1"><a class="reference internal" href="hosts.html#registry-configuration-examples">Registry Configuration - Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="hosts.html#hosts-toml-content-description-detail">hosts.toml Content Description - Detail</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Advanced</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="namespaces.html">containerd Namespaces and Multi-Tenancy</a></li>
+<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Remote Snapshotter</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tracing.html">Tracing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rootless.html">Running containerd as a non-root user</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Developing containerd client</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">Getting started with containerd</a></li>
+<li class="toctree-l1"><a class="reference internal" href="client-opts.html">Client options</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">CRI</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cri/config.html">CRI Plugin Config Guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cri/crictl.html">CRICTL User Guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cri/decryption.html">Configure Image Decryption</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cri/installation.html">Install Containerd with Release Tarball</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cri/proposal.html">Containerd CRI Integration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cri/registry.html">Configure Image Registry</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cri/testing.html">CRI Plugin Testing Guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cri/architecture.html">Architecture of The CRI Plugin</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container"><div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle">
+              <div class="visually-hidden">Toggle Light / Dark / Auto color theme</div>
+              <svg class="theme-icon-when-auto"><use href="#svg-sun-half"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <div class="visually-hidden">Toggle table of contents sidebar</div>
+            <i class="icon"><svg><use href="#svg-toc"></use></svg></i>
+          </label>
+        </div>
+        <article role="main">
+          <section id="remote-snapshotter">
+<h1>Remote Snapshotter<a class="headerlink" href="#remote-snapshotter" title="Permalink to this headline">#</a></h1>
+<p>Containerd allows snapshotters to reuse snapshots existing somewhere managed by them.</p>
+<p><em>Remote Snapshotter</em> is a snapshotter that leverages this functionality and reuses snapshots that are stored in a remotely shared place.
+These remotely shared snapshots are called <em>remote snapshots</em>.
+Remote snapshotter allows containerd to prepare these remote snapshots without pulling layers from registries, which hopefully shorten the time to take for image pull.</p>
+<p>One of the remote snapshotter implementations is <a class="reference external" href="https://github.com/containerd/stargz-snapshotter">Stargz Snapshotter</a>.
+This enables containerd to lazily pull images from standard-compliant registries leveraging remote snapshotter functionality and stargz images by google/crfs.</p>
+<section id="the-containerd-client-api">
+<h2>The containerd client API<a class="headerlink" href="#the-containerd-client-api" title="Permalink to this headline">#</a></h2>
+<p>The containerd client’s <code class="docutils literal notranslate"><span class="pre">Pull</span></code> API with unpacking-mode allows the underlying snapshotter to query for remote snapshots before fetching content.
+Remote snapshotter needs to be plugged into containerd in <span class="xref myst">the same ways as normal snapshotters</span>.</p>
+<div class="highlight-go notranslate"><div class="highlight"><pre><span></span><span class="nx">image</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">client</span><span class="p">.</span><span class="nx">Pull</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">ref</span><span class="p">,</span><span class="w"></span>
+<span class="w">	</span><span class="nx">containerd</span><span class="p">.</span><span class="nx">WithPullUnpack</span><span class="p">,</span><span class="w"></span>
+<span class="w">	</span><span class="nx">containerd</span><span class="p">.</span><span class="nx">WithPullSnapshotter</span><span class="p">(</span><span class="s">"my-remote-snapshotter"</span><span class="p">),</span><span class="w"></span>
+<span class="p">)</span><span class="w"></span>
+</pre></div>
+</div>
+</section>
+<section id="passing-snapshotter-specific-information">
+<h2>Passing snapshotter-specific information<a class="headerlink" href="#passing-snapshotter-specific-information" title="Permalink to this headline">#</a></h2>
+<p>Some remote snapshotters requires snapshotter-specific information through <code class="docutils literal notranslate"><span class="pre">Pull</span></code> API.
+The information will be used in various ways including searching snapshot contents from a remote store.
+One of the example snapshotters that requires snapshotter-specific information is stargz snapshotter.
+It requires the image reference name and layer digests, etc. for searching layer contents from registries.</p>
+<p>Snapshotters receive the information through user-defined labels prefixed by <code class="docutils literal notranslate"><span class="pre">containerd.io/snapshot/</span></code>.
+The containerd client supports two ways to pass these labels to the underlying snapshotter.</p>
+<section id="using-snapshotter-s-withlabels-option">
+<h3>Using snapshotter’s <code class="docutils literal notranslate"><span class="pre">WithLabels</span></code> option<a class="headerlink" href="#using-snapshotter-s-withlabels-option" title="Permalink to this headline">#</a></h3>
+<p>User-defined labels can be passed down to the underlying snapshotter using snapshotter option <code class="docutils literal notranslate"><span class="pre">WithLabels</span></code>.
+Specified labels will be passed down every time the containerd client queries a remote snapshot.
+This is useful if the values of these labels are determined statically regardless of the snapshots.
+These user-defined labels must be prefixed by <code class="docutils literal notranslate"><span class="pre">containerd.io/snapshot/</span></code>.</p>
+<div class="highlight-go notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="s">"github.com/containerd/containerd/snapshots"</span><span class="w"></span>
+
+<span class="nx">image</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">client</span><span class="p">.</span><span class="nx">Pull</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">ref</span><span class="p">,</span><span class="w"></span>
+<span class="w">	</span><span class="nx">containerd</span><span class="p">.</span><span class="nx">WithPullUnpack</span><span class="p">,</span><span class="w"></span>
+<span class="w">	</span><span class="nx">containerd</span><span class="p">.</span><span class="nx">WithPullSnapshotter</span><span class="p">(</span><span class="w"></span>
+<span class="w">		</span><span class="s">"my-remote-snapshotter"</span><span class="p">,</span><span class="w"></span>
+<span class="w">		</span><span class="nx">snapshots</span><span class="p">.</span><span class="nx">WithLabels</span><span class="p">(</span><span class="kd">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">string</span><span class="p">{</span><span class="w"></span>
+<span class="w">			</span><span class="s">"containerd.io/snapshot/reference"</span><span class="p">:</span><span class="w"> </span><span class="nx">ref</span><span class="p">,</span><span class="w"></span>
+<span class="w">		</span><span class="p">}),</span><span class="w"></span>
+<span class="w">	</span><span class="p">),</span><span class="w"></span>
+<span class="p">)</span><span class="w"></span>
+</pre></div>
+</div>
+</section>
+<section id="using-the-containerd-client-s-withimagehandlerwrapper-option">
+<h3>Using the containerd client’s <code class="docutils literal notranslate"><span class="pre">WithImageHandlerWrapper</span></code> option<a class="headerlink" href="#using-the-containerd-client-s-withimagehandlerwrapper-option" title="Permalink to this headline">#</a></h3>
+<p>User-defined labels can also be passed using an image handler wrapper.
+This is useful when labels vary depending on the snapshot.</p>
+<p>Every time the containerd client queries remote snapshot, it passes <code class="docutils literal notranslate"><span class="pre">Annotations</span></code> appended to the targeting layer descriptor (means the layer descriptor that will be pulled and unpacked for preparing that snapshot) to the underlying snapshotter.
+These annotations are passed to the snapshotter as user-defined labels.
+The values of annotations can be dynamically added and modified in the handler wrapper.
+Note that annotations must be prefixed by <code class="docutils literal notranslate"><span class="pre">containerd.io/snapshot/</span></code>.
+<a class="reference external" href="https://github.com/containerd/cri/blob/09d6426f33cac217528158ddc6d254ca7d597a7b/pkg/server/image_pull.go#L127">CRI plugin</a> and <a class="reference external" href="https://github.com/containerd/stargz-snapshotter/blob/875ec333403a885f5b6e5b64c94ec4dc713e0596/cmd/ctr-remote/commands/rpull.go#L97">stargz snapshotter</a> leverage this method.</p>
+<div class="highlight-go notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="s">"github.com/ktock/snapshotter/handler"</span><span class="w"></span>
+
+<span class="k">if</span><span class="w"> </span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">client</span><span class="p">.</span><span class="nx">Pull</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">ref</span><span class="p">,</span><span class="w"></span>
+<span class="w">	</span><span class="nx">containerd</span><span class="p">.</span><span class="nx">WithPullUnpack</span><span class="p">,</span><span class="w"></span>
+<span class="w">	</span><span class="nx">containerd</span><span class="p">.</span><span class="nx">WithPullSnapshotter</span><span class="p">(</span><span class="s">"my-remote-snapshotter"</span><span class="p">),</span><span class="w"></span>
+<span class="w">	</span><span class="nx">containerd</span><span class="p">.</span><span class="nx">WithImageHandlerWrapper</span><span class="p">(</span><span class="nx">handler</span><span class="p">.</span><span class="nx">Wrapper</span><span class="p">(</span><span class="nx">ref</span><span class="p">)),</span><span class="w"></span>
+<span class="p">)</span><span class="w"></span>
+</pre></div>
+</div>
+</section>
+</section>
+<section id="snapshotter-apis-for-querying-remote-snapshots">
+<h2>Snapshotter APIs for querying remote snapshots<a class="headerlink" href="#snapshotter-apis-for-querying-remote-snapshots" title="Permalink to this headline">#</a></h2>
+<p>The containerd client queries remote snapshots to the underlying remote snapshotter using snapshotter APIs.
+This section describes the high-level overview of how snapshotter APIs are used for remote snapshots functionality, with some piece of pseudo-codes that describe the simplified logic implemented in the containerd client.
+For more details, see <span class="xref myst"><code class="docutils literal notranslate"><span class="pre">unpacker.go</span></code></span> that implements this logic.</p>
+<p>During image pull, the containerd client calls <code class="docutils literal notranslate"><span class="pre">Prepare</span></code> API with the label <code class="docutils literal notranslate"><span class="pre">containerd.io/snapshot.ref</span></code>.
+This is a containerd-defined label which contains ChainID that targets a committed snapshot that the client is trying to prepare.
+At this moment, user-defined labels (prefixed by <code class="docutils literal notranslate"><span class="pre">containerd.io/snapshot/</span></code>) will also be merged into the labels option.</p>
+<div class="highlight-go notranslate"><div class="highlight"><pre><span></span><span class="c1">// Gets annotations appended to the targeting layer which would contain</span><span class="w"></span>
+<span class="c1">// snapshotter-specific information passed by the user.</span><span class="w"></span>
+<span class="nx">labels</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">snapshots</span><span class="p">.</span><span class="nx">FilterInheritedLabels</span><span class="p">(</span><span class="nx">desc</span><span class="p">.</span><span class="nx">Annotations</span><span class="p">)</span><span class="w"></span>
+<span class="k">if</span><span class="w"> </span><span class="nx">labels</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">	</span><span class="nx">labels</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="nb">make</span><span class="p">(</span><span class="kd">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">string</span><span class="p">)</span><span class="w"></span>
+<span class="p">}</span><span class="w"></span>
+
+<span class="c1">// Specifies ChainID of the targeting committed snapshot.</span><span class="w"></span>
+<span class="nx">labels</span><span class="p">[</span><span class="s">"containerd.io/snapshot.ref"</span><span class="p">]</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="nx">chainID</span><span class="w"></span>
+
+<span class="c1">// Merges snapshotter options specified by the user which would contain</span><span class="w"></span>
+<span class="c1">// snapshotter-specific information passed by the user.</span><span class="w"></span>
+<span class="nx">opts</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nb">append</span><span class="p">(</span><span class="nx">rCtx</span><span class="p">.</span><span class="nx">SnapshotterOpts</span><span class="p">,</span><span class="w"> </span><span class="nx">snapshots</span><span class="p">.</span><span class="nx">WithLabels</span><span class="p">(</span><span class="nx">labels</span><span class="p">))</span><span class="w"></span>
+
+<span class="c1">// Calls `Prepare` API with target identifier and snapshotter-specific</span><span class="w"></span>
+<span class="c1">// information.</span><span class="w"></span>
+<span class="nx">mounts</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="nx">sn</span><span class="p">.</span><span class="nx">Prepare</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">key</span><span class="p">,</span><span class="w"> </span><span class="nx">parent</span><span class="p">.</span><span class="nx">String</span><span class="p">(),</span><span class="w"> </span><span class="nx">opts</span><span class="o">...</span><span class="p">)</span><span class="w"></span>
+</pre></div>
+</div>
+<p>If this snapshotter is a remote snapshotter, that committed snapshot hopefully exists, for example, in a shared remote store.
+Remote snapshotter must define and enforce policies about whether it will use an existing snapshot.
+When remote snapshotter allows the user to use that snapshot, it must return <code class="docutils literal notranslate"><span class="pre">ErrAlreadyExists</span></code>.</p>
+<p>If the containerd client gets <code class="docutils literal notranslate"><span class="pre">ErrAlreadyExists</span></code> by <code class="docutils literal notranslate"><span class="pre">Prepare</span></code>, it ensures the existence of that committed snapshot by calling <code class="docutils literal notranslate"><span class="pre">Stat</span></code> with the ChainID.
+If this snapshot is available, the containerd client skips pulling and unpacking layer that would otherwise be needed for preparing and committing that snapshot.</p>
+<div class="highlight-go notranslate"><div class="highlight"><pre><span></span><span class="nx">mounts</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="nx">sn</span><span class="p">.</span><span class="nx">Prepare</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">key</span><span class="p">,</span><span class="w"> </span><span class="nx">parent</span><span class="p">.</span><span class="nx">String</span><span class="p">(),</span><span class="w"> </span><span class="nx">opts</span><span class="o">...</span><span class="p">)</span><span class="w"></span>
+<span class="k">if</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">	</span><span class="k">if</span><span class="w"> </span><span class="nx">errdefs</span><span class="p">.</span><span class="nx">IsAlreadyExists</span><span class="p">(</span><span class="nx">err</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">		</span><span class="c1">// Ensures the layer existence</span><span class="w"></span>
+<span class="w">		</span><span class="k">if</span><span class="w"> </span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">sn</span><span class="p">.</span><span class="nx">Stat</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span><span class="w"> </span><span class="nx">chainID</span><span class="p">);</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">nil</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">			</span><span class="c1">// Handling error</span><span class="w"></span>
+<span class="w">		</span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">			</span><span class="c1">// snapshot found with ChainID</span><span class="w"></span>
+<span class="w">			</span><span class="c1">// pulling/unpacking will be skipped</span><span class="w"></span>
+<span class="w">			</span><span class="k">continue</span><span class="w"></span>
+<span class="w">		</span><span class="p">}</span><span class="w"></span>
+<span class="w">	</span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">		</span><span class="k">return</span><span class="w"> </span><span class="nx">err</span><span class="w"></span>
+<span class="w">	</span><span class="p">}</span><span class="w"></span>
+<span class="p">}</span><span class="w"></span>
+</pre></div>
+</div>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="tracing.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">Tracing</div>
+              </div>
+              <svg><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="namespaces.html">
+              <svg><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">containerd Namespaces and Multi-Tenancy</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2022, Kazuyoshi Kato
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            <div class="icons">
+              
+            </div>
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            Contents
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Remote Snapshotter</a><ul>
+<li><a class="reference internal" href="#the-containerd-client-api">The containerd client API</a></li>
+<li><a class="reference internal" href="#passing-snapshotter-specific-information">Passing snapshotter-specific information</a><ul>
+<li><a class="reference internal" href="#using-snapshotter-s-withlabels-option">Using snapshotter’s <code class="docutils literal notranslate"><span class="pre">WithLabels</span></code> option</a></li>
+<li><a class="reference internal" href="#using-the-containerd-client-s-withimagehandlerwrapper-option">Using the containerd client’s <code class="docutils literal notranslate"><span class="pre">WithImageHandlerWrapper</span></code> option</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#snapshotter-apis-for-querying-remote-snapshots">Snapshotter APIs for querying remote snapshots</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script data-url_root="./" id="documentation_options" src="_static/documentation_options.js"></script>
+    <script src="_static/jquery.js"></script>
+    <script src="_static/underscore.js"></script>
+    <script src="_static/doctools.js"></script>
+    <script src="_static/scripts/furo.js"></script>
+    </body>
+</html>

@@ -1,0 +1,35 @@
+name: GitHub Pages
+on:
+  push:
+    branches:
+      - main
+      - 'release/**'
+  pull_request:
+    branches:
+      - main
+      - 'release/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-18.04
+
+    steps:
+      - uses: actions/checkout@v2
+      - uses: actions/setup-python@v2
+        with:
+          python-version: 3.x
+      - run: |
+          pip install sphinx furo myst-parser
+          sphinx-build docs /tmp/html
+      - run: |
+          git config user.email 'johndoe@containerd.io'
+          git config user.name 'John Doe'
+
+          git fetch origin
+          git checkout gh-pages
+          cp -r /tmp/html/. .
+          touch .nojekyll
+          git add --force .
+          git commit -m commit
+
+          git push origin gh-pages

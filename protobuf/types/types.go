@@ -18,9 +18,11 @@
 package types
 
 import (
-	gogo "github.com/gogo/protobuf/types"
+	"google.golang.org/protobuf/types/known/anypb"
+	"google.golang.org/protobuf/types/known/emptypb"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
 )
 
-type Empty = gogo.Empty
-type Any = gogo.Any
-type FieldMask = gogo.FieldMask
+type Empty = emptypb.Empty
+type Any = anypb.Any
+type FieldMask = fieldmaskpb.FieldMask

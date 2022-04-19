@@ -78,7 +78,7 @@ message Plugin {
 	// was encountered during initialization.
 	//
 	// Plugins that have this value set cannot be used.
-	google.rpc.Status init_err = 7;
+	containerd.v1.types.Status init_err = 7;
 }
 
 message PluginsRequest {

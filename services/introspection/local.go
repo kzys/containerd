@@ -29,8 +29,8 @@ import (
 	"github.com/containerd/containerd/plugin"
 	ptypes "github.com/containerd/containerd/protobuf/types"
 	"github.com/containerd/containerd/services"
-	"github.com/gogo/googleapis/google/rpc"
 	"github.com/google/uuid"
+	rpc "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/status"
 )
@@ -74,14 +74,14 @@ func (l *Local) Plugins(ctx context.Context, req *api.PluginsRequest, _ ...grpc.
 		return nil, errdefs.ToGRPCf(errdefs.ErrInvalidArgument, err.Error())
 	}
 
-	var plugins []api.Plugin
+	var plugins []*api.Plugin
 	allPlugins := l.getPlugins()
 	for _, p := range allPlugins {
 		if !filter.Match(adaptPlugin(p)) {
 			continue
 		}
 
-		plugins = append(plugins, p)
+		plugins = append(plugins, &p)
 	}
 
 	return &api.PluginsResponse{
@@ -178,9 +178,9 @@ func adaptPlugin(o interface{}) filters.Adaptor {
 func pluginsToPB(plugins []*plugin.Plugin) []api.Plugin {
 	var pluginsPB []api.Plugin
 	for _, p := range plugins {
-		var platforms []types.Platform
+		var platforms []*types.Platform
 		for _, p := range p.Meta.Platforms {
-			platforms = append(platforms, types.Platform{
+			platforms = append(platforms, &types.Platform{
 				OS:           p.OS,
 				Architecture: p.Architecture,
 				Variant:      p.Variant,

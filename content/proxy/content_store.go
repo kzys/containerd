@@ -125,8 +125,9 @@ func (pcs *proxyContentStore) Status(ctx context.Context, ref string) (content.S
 }
 
 func (pcs *proxyContentStore) Update(ctx context.Context, info content.Info, fieldpaths ...string) (content.Info, error) {
+	pbInfo := infoToGRPC(info)
 	resp, err := pcs.client.Update(ctx, &contentapi.UpdateRequest{
-		Info: infoToGRPC(info),
+		Info: &pbInfo,
 		UpdateMask: &protobuftypes.FieldMask{
 			Paths: fieldpaths,
 		},
@@ -217,17 +218,17 @@ func (pcs *proxyContentStore) negotiate(ctx context.Context, ref string, size in
 func infoToGRPC(info content.Info) contentapi.Info {
 	return contentapi.Info{
 		Digest:    info.Digest.String(),
-		Size_:     info.Size,
+		Size:      info.Size,
 		CreatedAt: protobuf.ToTimestamp(info.CreatedAt),
 		UpdatedAt: protobuf.ToTimestamp(info.UpdatedAt),
 		Labels:    info.Labels,
 	}
 }
 
-func infoFromGRPC(info contentapi.Info) content.Info {
+func infoFromGRPC(info *contentapi.Info) content.Info {
 	return content.Info{
 		Digest:    digest.Digest(info.Digest),
-		Size:      info.Size_,
+		Size:      info.Size,
 		CreatedAt: protobuf.FromTimestamp(info.CreatedAt),
 		UpdatedAt: protobuf.FromTimestamp(info.UpdatedAt),
 		Labels:    info.Labels,

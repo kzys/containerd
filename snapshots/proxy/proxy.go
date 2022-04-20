@@ -56,10 +56,11 @@ func (p *proxySnapshotter) Stat(ctx context.Context, key string) (snapshots.Info
 }
 
 func (p *proxySnapshotter) Update(ctx context.Context, info snapshots.Info, fieldpaths ...string) (snapshots.Info, error) {
+	pbInfo := fromInfo(info)
 	resp, err := p.client.Update(ctx,
 		&snapshotsapi.UpdateSnapshotRequest{
 			Snapshotter: p.snapshotterName,
-			Info:        fromInfo(info),
+			Info:        &pbInfo,
 			UpdateMask: &protobuftypes.FieldMask{
 				Paths: fieldpaths,
 			},
@@ -202,7 +203,7 @@ func toKind(kind snapshotsapi.Kind) snapshots.Kind {
 	return snapshots.KindCommitted
 }
 
-func toInfo(info snapshotsapi.Info) snapshots.Info {
+func toInfo(info *snapshotsapi.Info) snapshots.Info {
 	return snapshots.Info{
 		Name:    info.Name,
 		Parent:  info.Parent,
@@ -216,7 +217,7 @@ func toInfo(info snapshotsapi.Info) snapshots.Info {
 func toUsage(resp *snapshotsapi.UsageResponse) snapshots.Usage {
 	return snapshots.Usage{
 		Inodes: resp.Inodes,
-		Size:   resp.Size_,
+		Size:   resp.Size,
 	}
 }
 

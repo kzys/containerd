@@ -24,6 +24,8 @@ import weak "gogoproto/gogo.proto";
 
 import "github.com/containerd/containerd/api/types/mount.proto";
 
+option go_package = "github.com/containerd/containerd/runtime/v2/task";
+
 // Sandbox is an optional interface that shim may implement to support sandboxes environments.
 // A typical example of sandbox is microVM or pause container - an entity that groups containers and/or
 // holds resources relevant for this group.

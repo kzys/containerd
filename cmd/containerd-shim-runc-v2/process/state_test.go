@@ -108,17 +108,6 @@ func fakeRuntime(t *testing.T, command string) *runc.Runc {
 	return &runc.Runc{Command: path}
 }
 
-// recordingPlatform notes the order of console operations.
-type recordingPlatform struct {
-	stdio.Platform
-	events *[]string
-}
-
-func (p recordingPlatform) ShutdownConsole(context.Context, console.Console) error {
-	*p.events = append(*p.events, "shutdown")
-	return nil
-}
-
 func newInit(t *testing.T, command string) *Init {
 	t.Helper()
 	p := New("test", fakeRuntime(t, command), stdio.Stdio{})

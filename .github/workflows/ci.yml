@@ -267,7 +267,7 @@ jobs:
     if: github.event_name != 'merge_group'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
-    needs: [project, linters, protos, man]
+    needs: [project, protos, man] # experiment: do not wait for linters
     env:
       GOTEST: gotestsum --
 
@@ -440,7 +440,7 @@ jobs:
     if: github.event_name != 'merge_group'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
-    needs: [project, linters, protos, man]
+    needs: [project, protos, man] # experiment: do not wait for linters
 
     strategy:
       fail-fast: false

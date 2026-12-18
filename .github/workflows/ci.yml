@@ -276,6 +276,10 @@ jobs:
       matrix:
         os: [windows-2022]
         cgroup_driver: [cgroupfs]
+        # Run the Go tests (unit and client integration) and the CRI tests
+        # (CRI integration and critest) on separate runners. They do not
+        # depend on each other, and each half takes about 15 minutes.
+        suite: [go, cri]
 
     defaults:
       run:
@@ -356,19 +360,21 @@ jobs:
       - run: script/setup/install-gotestsum
       - run: script/setup/install-teststat
       - name: Tests
+        if: matrix.suite == 'go'
         env:
           CGO_ENABLED: 1
           GOTESTSUM_JUNITFILE: ${{github.workspace}}/test-unit-root.xml
           GOTESTSUM_JSONFILE: ${{github.workspace}}/test-unit-root-gotest.json
         run: mingw32-make.exe test root-test
       - run: if [ -f *-gotest.json ]; then echo '# Root Test' >> $GITHUB_STEP_SUMMARY; teststat -markdown *-gotest.json >> $GITHUB_STEP_SUMMARY; fi
-        if: always()
+        if: always() && matrix.suite == 'go'
       - run: script/test/test2annotation.sh ${TESTFILE}
         env:
           TESTFILE: ${{github.workspace}}/test-unit-root-gotest.json
-        if: always()
+        if: always() && matrix.suite == 'go'
 
       - name: Integration 1
+        if: matrix.suite == 'go'
         env:
           CGO_ENABLED: 1
           GOTESTSUM_JUNITFILE: ${{github.workspace}}/test-integration-serial-junit.xml
@@ -376,14 +382,15 @@ jobs:
           EXTRA_TESTFLAGS: "-timeout=20m"
         run: mingw32-make.exe integration
       - run: if [ -f *-gotest.json ]; then echo '# Integration 1' >> $GITHUB_STEP_SUMMARY; teststat -markdown *-gotest.json >> $GITHUB_STEP_SUMMARY; fi
-        if: always()
+        if: always() && matrix.suite == 'go'
       - run: script/test/test2annotation.sh "$TESTFILE"
         env:
           TESTFILE: ${{github.workspace}}/test-integration-serial-gotest.json
-        if: success()
+        if: success() && matrix.suite == 'go'
 
       # Run the integration suite a second time. See discussion in github.com/containerd/containerd/pull/1759
       - name: Integration 2
+        if: matrix.suite == 'go'
         env:
           TESTFLAGS_PARALLEL: 1
           EXTRA_TESTFLAGS: "-short"
@@ -392,13 +399,14 @@ jobs:
           GOTESTSUM_JSONFILE: ${{github.workspace}}/test-integration-parallel-gotest.json
         run: mingw32-make.exe integration
       - run: if [ -f *-gotest.json ]; then echo '# Integration 2' >> $GITHUB_STEP_SUMMARY; teststat -markdown *-gotest.json >> $GITHUB_STEP_SUMMARY; fi
-        if: always()
+        if: always() && matrix.suite == 'go'
       - run: script/test/test2annotation.sh "$TESTFILE"
         env:
           TESTFILE: ${{github.workspace}}/test-integration-parallel-gotest.json
-        if: success()
+        if: success() && matrix.suite == 'go'
 
       - name: CRI Integration Test
+        if: matrix.suite == 'cri'
         env:
           TEST_IMAGE_LIST: ${{github.workspace}}/repolist.toml
           CGROUP_DRIVER: ${{ matrix.cgroup_driver }}
@@ -406,6 +414,7 @@ jobs:
           make cri-integration
 
       - name: cri-tools critest
+        if: matrix.suite == 'cri'
         env:
           CRI_TEST_IMAGES: ${{github.workspace}}/cri-test-images.yaml
           CGROUP_DRIVER: ${{ matrix.cgroup_driver }}
@@ -429,7 +438,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: TestResults ${{ matrix.os }} ${{ matrix.cgroup_driver }}
+          name: TestResults ${{ matrix.os }} ${{ matrix.cgroup_driver }} ${{ matrix.suite }}
           path: |
             ${{github.workspace}}/*-junit.xml
             ${{github.workspace}}/*-gotest.json

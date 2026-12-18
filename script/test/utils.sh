@@ -54,6 +54,9 @@ version=2
 
 [plugins."io.containerd.grpc.v1.cri"]
   drain_exec_sync_io_timeout = "10s"
+  # Collect snapshot usage every second instead of every 10 seconds, so tests
+  # waiting for non-zero writable layer usage do not idle for the default period.
+  stats_collect_period = 1
 EOF
   if command -v sestatus >/dev/null 2>&1; then
     cat >>${config_file} <<EOF

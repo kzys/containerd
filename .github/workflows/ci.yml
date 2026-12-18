@@ -685,6 +685,18 @@ jobs:
           sudo lsmod
           sudo dmesg -T -f kern
 
+      # Experiment: print the slowest tests and packages so they show up in the job log.
+      - name: Slowest tests
+        if: always()
+        run: |
+          for f in *-gotest.json; do
+            [ -f "$f" ] || continue
+            echo "== $f: tests"
+            jq -r 'select((.Action=="pass" or .Action=="fail") and .Test != null) | [.Elapsed, .Action, .Package, .Test] | @tsv' "$f" | sort -rn | head -40
+            echo "== $f: packages"
+            jq -r 'select((.Action=="pass" or .Action=="fail") and .Test == null) | [.Elapsed, .Action, .Package] | @tsv' "$f" | sort -rn | head -10
+          done
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

@@ -305,8 +305,6 @@ jobs:
           echo "${{ github.workspace }}/src/github.com/kubernetes-sigs/cri-tools/build/bin/windows/amd64" >> $GITHUB_PATH
           echo "CRITOOLS_VERSION=$(cat script/setup/critools-version)" >> $GITHUB_ENV
 
-      - run: script/setup/install-dev-tools
-
       - name: Binaries
         shell: bash
         env:

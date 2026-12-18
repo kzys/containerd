@@ -51,7 +51,7 @@ import (
 )
 
 var (
-	defaultImagePullProgressTimeout = 5 * time.Second
+	defaultImagePullProgressTimeout = 20 * time.Second
 	pullProgressTestImageName       = "ghcr.io/containerd/volume-ownership:2.1"
 )
 

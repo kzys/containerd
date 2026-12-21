@@ -49,7 +49,7 @@ jobs:
           $n = 0
           function Probe($label, $dir) {
             $script:n++
-            ctr run --rm --isolated --mount "type=bind,src=$dir,dst=C:\data,options=rbind:rw" $img "p$script:n" cmd /c type C:\data\hello.txt
+            ctr run --rm --isolated --mount "type=,src=$dir,dst=C:\data,options=rw" $img "p$script:n" cmd /c type C:\data\hello.txt
             Write-Host "RESULT $label exit=$LASTEXITCODE"
           }
           Probe 'open-dir' $open

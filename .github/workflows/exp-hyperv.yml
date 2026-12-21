@@ -65,6 +65,14 @@ jobs:
 
       - run: script/setup/install-cni-windows
 
+      - name: Docker Hyper-V probe
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Get-CimInstance Win32_Processor | Format-List Name,VirtualizationFirmwareEnabled
+          docker run --rm --isolation=hyperv mcr.microsoft.com/windows/nanoserver:ltsc2022 cmd /c echo hello-hyperv
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - env:
           TEST_IMAGE_LIST: ${{github.workspace}}/repolist.toml
           CRI_TEST_IMAGES: ${{github.workspace}}/cri-test-images.yaml
@@ -96,14 +104,14 @@ jobs:
           TEST_IMAGE_LIST: ${{github.workspace}}/repolist.toml
           USE_HYPERV: 1
         run: |
-          make cri-integration 2>&1 | tee ${{github.workspace}}/cri-integration.log
+          make cri-integration 2>&1 | tee "$(cygpath -u '${{github.workspace}}')/cri-integration.log"
 
       - name: cri-tools critest (Hyper-V)
         continue-on-error: true
         timeout-minutes: 60
         env:
           CRI_TEST_IMAGES: ${{github.workspace}}/cri-test-images.yaml
-        shell: powershell
+        shell: pwsh
         run: |
           @"
           version = 2
@@ -118,7 +126,8 @@ jobs:
           Start-Process -FilePath containerd.exe -ArgumentList '--config','c:\containerd-hyperv.toml','--log-level','debug' -NoNewWindow -RedirectStandardError '${{github.workspace}}\containerd-critest.log' -PassThru
           start-sleep 5
           $skip = "should list more than 5000 containers"
-          critest.exe --runtime-endpoint=npipe://.//pipe//containerd-containerd --test-images-file='${{env.CRI_TEST_IMAGES}}' --report-dir='${{github.workspace}}/critestreport' --ginkgo.skip="$skip" 2>&1 | Tee-Object -FilePath '${{github.workspace}}\critest.log'
+          critest.exe --runtime-endpoint=npipe://.//pipe//containerd-containerd --test-images-file='${{env.CRI_TEST_IMAGES}}' --report-dir='${{github.workspace}}/critestreport' --ginkgo.skip="$skip" | Tee-Object -FilePath '${{github.workspace}}\critest.log'
+          exit $LASTEXITCODE
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

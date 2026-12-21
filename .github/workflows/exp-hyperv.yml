@@ -7,36 +7,124 @@ on:
 permissions:
   contents: read
 
+env:
+  GOTOOLCHAIN: local
+
 jobs:
-  probe:
+  cri-hyperv:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
         os: [windows-2022, windows-2025]
-    runs-on: ${{ matrix.os }}
+
+    defaults:
+      run:
+        shell: bash
+        working-directory: src/github.com/containerd/containerd
+
     steps:
-      - name: Host info
-        shell: powershell
-        run: |
-          Get-CimInstance Win32_ComputerSystem | Format-List Model,HypervisorPresent
-          Get-CimInstance Win32_Processor | Format-List Name,VirtualizationFirmwareEnabled,SecondLevelAddressTranslationExtensions,VMMonitorModeExtensions
-          Get-WindowsFeature Hyper-V*,Containers | Format-Table -AutoSize
-          Get-Service vmcompute,vmms,docker -ErrorAction SilentlyContinue | Format-Table -AutoSize
-          systeminfo | Select-String -Pattern 'OS Name','OS Version','Hyper-V','hypervisor'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: src/github.com/containerd/containerd
+          persist-credentials: false
 
-      - name: Docker process isolation
-        shell: powershell
-        continue-on-error: true
-        run: |
-          Start-Service docker
-          $tag = if ('${{ matrix.os }}' -eq 'windows-2025') { 'ltsc2025' } else { 'ltsc2022' }
-          docker run --rm --isolation=process mcr.microsoft.com/windows/nanoserver:$tag cmd /c echo hello-process
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - uses: ./src/github.com/containerd/containerd/.github/actions/install-go
 
-      - name: Docker Hyper-V isolation
-        shell: powershell
-        continue-on-error: true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: kubernetes-sigs/cri-tools
+          path: src/github.com/kubernetes-sigs/cri-tools
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set env
         run: |
-          $tag = if ('${{ matrix.os }}' -eq 'windows-2025') { 'ltsc2025' } else { 'ltsc2022' }
-          docker run --rm --isolation=hyperv mcr.microsoft.com/windows/nanoserver:$tag cmd /c echo hello-hyperv
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+          echo "GOPATH=${{ github.workspace }}" >> $GITHUB_ENV
+          echo "${{ github.workspace }}/bin" >> $GITHUB_PATH
+          echo "${{ github.workspace }}/src/github.com/containerd/containerd/bin" >> $GITHUB_PATH
+          echo "${{ github.workspace }}/src/github.com/kubernetes-sigs/cri-tools/build/bin/windows/amd64" >> $GITHUB_PATH
+          echo "CRITOOLS_VERSION=$(cat script/setup/critools-version)" >> $GITHUB_ENV
+
+      - run: script/setup/install-dev-tools
+
+      - name: Binaries
+        env:
+          CGO_ENABLED: 1
+        run: |
+          set -o xtrace
+          mingw32-make.exe binaries
+          cd ../../kubernetes-sigs/cri-tools
+          git checkout "${CRITOOLS_VERSION}"
+          make critest
+
+      - name: Ensure Docker is running
+        shell: powershell
+        run: Start-Service -Name "docker"
+
+      - run: script/setup/install-cni-windows
+
+      - env:
+          TEST_IMAGE_LIST: ${{github.workspace}}/repolist.toml
+          CRI_TEST_IMAGES: ${{github.workspace}}/cri-test-images.yaml
+          BUSYBOX_TESTING_IMAGE_REF: "registry.k8s.io/e2e-test-images/busybox:1.29-2"
+          RESOURCE_CONSUMER_TESTING_IMAGE_REF: "registry.k8s.io/e2e-test-images/resource-consumer:1.10"
+          WEBSERVER_TESTING_IMAGE_REF: "registry.k8s.io/e2e-test-images/nginx:1.14-2"
+        run: |
+          cat > "${{ env.TEST_IMAGE_LIST }}" << EOF
+          busybox = "${{ env.BUSYBOX_TESTING_IMAGE_REF }}"
+          ResourceConsumer = "${{ env.RESOURCE_CONSUMER_TESTING_IMAGE_REF }}"
+          EOF
+          cat > "${{ env.CRI_TEST_IMAGES }}" << EOF
+          defaultTestContainerImage: ${{ env.BUSYBOX_TESTING_IMAGE_REF }}
+          webServerTestImage: ${{ env.WEBSERVER_TESTING_IMAGE_REF }}
+          EOF
+
+      - name: Get crictl tool
+        shell: powershell
+        run: |
+          $CRICTL_DOWNLOAD_URL="https://github.com/kubernetes-sigs/cri-tools/releases/download/$env:CRITOOLS_VERSION/crictl-$env:CRITOOLS_VERSION-windows-amd64.tar.gz"
+          curl.exe -L $CRICTL_DOWNLOAD_URL -o c:\crictl.tar.gz
+          tar -xvf c:\crictl.tar.gz
+          mv crictl.exe "${{ github.workspace }}/bin/crictl.exe"
+
+      - name: CRI Integration Test (Hyper-V)
+        continue-on-error: true
+        timeout-minutes: 60
+        env:
+          TEST_IMAGE_LIST: ${{github.workspace}}/repolist.toml
+          USE_HYPERV: 1
+        run: |
+          make cri-integration 2>&1 | tee ${{github.workspace}}/cri-integration.log
+
+      - name: cri-tools critest (Hyper-V)
+        continue-on-error: true
+        timeout-minutes: 60
+        env:
+          CRI_TEST_IMAGES: ${{github.workspace}}/cri-test-images.yaml
+        shell: powershell
+        run: |
+          @"
+          version = 2
+          [plugins."io.containerd.grpc.v1.cri".containerd]
+            default_runtime_name = "runhcs-wcow-hyperv"
+            [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runhcs-wcow-hyperv]
+              runtime_type = "io.containerd.runhcs.v1"
+              [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runhcs-wcow-hyperv.options]
+                SandboxPlatform = "windows/amd64"
+                SandboxIsolation = 1
+          "@ | Set-Content -Path c:\containerd-hyperv.toml
+          Start-Process -FilePath containerd.exe -ArgumentList '--config','c:\containerd-hyperv.toml','--log-level','debug' -NoNewWindow -RedirectStandardError '${{github.workspace}}\containerd-critest.log' -PassThru
+          start-sleep 5
+          $skip = "should list more than 5000 containers"
+          critest.exe --runtime-endpoint=npipe://.//pipe//containerd-containerd --test-images-file='${{env.CRI_TEST_IMAGES}}' --report-dir='${{github.workspace}}/critestreport' --ginkgo.skip="$skip" 2>&1 | Tee-Object -FilePath '${{github.workspace}}\critest.log'
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: logs ${{ matrix.os }}
+          path: |
+            ${{github.workspace}}/*.log
+            ${{github.workspace}}/critestreport
+            ${{github.workspace}}/src/github.com/containerd/containerd/report/*.log

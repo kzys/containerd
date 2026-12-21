@@ -61,6 +61,7 @@ ${CMD} --test.run="${FOCUS}" --test.skip="${SKIP}" --test.v \
   --cri-endpoint="${CONTAINERD_SOCK}" \
   --runtime-handler="${RUNTIME}" \
   --runtime-type="${RUNTIME_TYPE}" \
+  --hyperv="${USE_HYPERV}" \
   --containerd-bin="${CONTAINERD_BIN}" \
   --build-dir="${ROOT}/bin" \
   --image-list="${TEST_IMAGE_LIST:-}" "@" && test_exit_code=$? || test_exit_code=$?

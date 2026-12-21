@@ -1,0 +1,42 @@
+name: exp-hyperv
+on:
+  push:
+    branches: [exp-hyperv]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Host info
+        shell: powershell
+        run: |
+          Get-CimInstance Win32_ComputerSystem | Format-List Model,HypervisorPresent
+          Get-CimInstance Win32_Processor | Format-List Name,VirtualizationFirmwareEnabled,SecondLevelAddressTranslationExtensions,VMMonitorModeExtensions
+          Get-WindowsFeature Hyper-V*,Containers | Format-Table -AutoSize
+          Get-Service vmcompute,vmms,docker -ErrorAction SilentlyContinue | Format-Table -AutoSize
+          systeminfo | Select-String -Pattern 'OS Name','OS Version','Hyper-V','hypervisor'
+
+      - name: Docker process isolation
+        shell: powershell
+        continue-on-error: true
+        run: |
+          Start-Service docker
+          $tag = if ('${{ matrix.os }}' -eq 'windows-2025') { 'ltsc2025' } else { 'ltsc2022' }
+          docker run --rm --isolation=process mcr.microsoft.com/windows/nanoserver:$tag cmd /c echo hello-process
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Docker Hyper-V isolation
+        shell: powershell
+        continue-on-error: true
+        run: |
+          $tag = if ('${{ matrix.os }}' -eq 'windows-2025') { 'ltsc2025' } else { 'ltsc2022' }
+          docker run --rm --isolation=hyperv mcr.microsoft.com/windows/nanoserver:$tag cmd /c echo hello-hyperv
+          if ($LASTEXITCODE -ne 0) { exit 1 }

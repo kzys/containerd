@@ -1,0 +1,66 @@
+name: exp-probe
+on:
+  push:
+    branches: [exp-probe]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Host
+        run: |
+          Get-CimInstance Win32_Processor | Format-List Name,NumberOfLogicalProcessors,VirtualizationFirmwareEnabled
+          Get-CimInstance Win32_ComputerSystem | Format-List TotalPhysicalMemory,HypervisorPresent
+          Get-ComputerInfo -Property OsName,OsBuildNumber,HyperV* | Format-List
+
+      - name: Plain Hyper-V VM
+        continue-on-error: true
+        run: |
+          New-VM -Name probe -MemoryStartupBytes 512MB -Generation 2 -NoVHD | Out-Null
+          Start-VM -Name probe
+          Start-Sleep 10
+          Get-VM -Name probe | Format-List Name,State,Uptime
+          Stop-VM -Name probe -TurnOff -Force
+          Write-Host "RESULT plain-vm ok"
+
+      - name: Docker Hyper-V
+        continue-on-error: true
+        run: |
+          Start-Service docker
+          foreach ($tag in 'ltsc2022','ltsc2025') {
+            docker run --rm --isolation=hyperv mcr.microsoft.com/windows/nanoserver:$tag cmd /c echo hi
+            Write-Host "RESULT docker-hyperv $tag exit=$LASTEXITCODE"
+          }
+
+      - name: containerd release
+        run: |
+          gh release download v2.4.3 -R containerd/containerd -p 'containerd-2.4.3-windows-amd64.tar.gz' -D $env:RUNNER_TEMP
+          tar -xzf "$env:RUNNER_TEMP/containerd-2.4.3-windows-amd64.tar.gz" -C $env:RUNNER_TEMP
+          "$env:RUNNER_TEMP\bin" | Out-File -Append -FilePath $env:GITHUB_PATH
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: ctr run (process and Hyper-V isolation)
+        continue-on-error: true
+        run: |
+          Start-Process -FilePath containerd.exe -ArgumentList '--log-level','debug' -RedirectStandardError "$env:RUNNER_TEMP\containerd.log" -NoNewWindow
+          Start-Sleep 5
+          $img = 'mcr.microsoft.com/windows/nanoserver:ltsc2022'
+          ctr image pull $img | Select-Object -Last 1
+          ctr run --rm $img proc cmd /c echo hi-process
+          Write-Host "RESULT ctr-process exit=$LASTEXITCODE"
+          ctr run --rm --isolated $img hv cmd /c echo hi-hyperv
+          Write-Host "RESULT ctr-hyperv exit=$LASTEXITCODE"
+          Select-String -Path "$env:RUNNER_TEMP\containerd.log" -Pattern 'level=error' | Select-Object -Last 10 | ForEach-Object { $_.Line }

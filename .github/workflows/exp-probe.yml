@@ -54,8 +54,16 @@ jobs:
           }
           Probe 'open-dir' $open
           Probe 'containerd-root-dir' $root
-          icacls $root /grant '*S-1-5-83-0:(OI)(CI)(RX,W)' | Out-Null
-          Probe 'containerd-root-dir+virtual-machines' $root
+          # The same directories as volume GUID paths, which CRI resolves
+          # host paths to.
+          $cGuid = (Get-Volume -DriveLetter C).Path
+          $dGuid = (Get-Volume -DriveLetter D).Path
+          Write-Host "C: is $cGuid, D: is $dGuid"
+          Probe 'open-dir-guid' ($dGuid + $open.Substring(3))
+          Probe 'containerd-root-dir-guid' ($cGuid + $root.Substring(3))
+          # A drive letter destination, as image volumes like D: get.
+          ctr run --rm --isolated --mount "type=,src=$root,dst=D:,options=rw" $img p9 cmd /c type D:\hello.txt
+          Write-Host "RESULT containerd-root-dir-to-D exit=$LASTEXITCODE"
 
           Write-Host '--- containerd errors'
           Select-String -Path "$env:RUNNER_TEMP\containerd.log" -Pattern 'VSMB|level=error' | Select-Object -Last 15 | ForEach-Object { $_.Line }

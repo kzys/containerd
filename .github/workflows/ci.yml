@@ -272,6 +272,13 @@ jobs:
       matrix:
         os: [windows-2022]
         cgroup_driver: [cgroupfs]
+        isolation: [process]
+        include:
+          # Hyper-V isolated pods fail to start their utility VM on hosted
+          # windows-2022 runners.
+          - os: windows-2025
+            cgroup_driver: cgroupfs
+            isolation: hyperv
 
     defaults:
       run:
@@ -352,19 +359,21 @@ jobs:
       - run: script/setup/install-gotestsum
       - run: script/setup/install-teststat
       - name: Tests
+        if: matrix.isolation == 'process'
         env:
           CGO_ENABLED: 1
           GOTESTSUM_JUNITFILE: ${{github.workspace}}/test-unit-root.xml
           GOTESTSUM_JSONFILE: ${{github.workspace}}/test-unit-root-gotest.json
         run: mingw32-make.exe test root-test
       - run: if [ -f *-gotest.json ]; then echo '# Root Test' >> $GITHUB_STEP_SUMMARY; teststat -markdown *-gotest.json >> $GITHUB_STEP_SUMMARY; fi
-        if: always()
+        if: always() && matrix.isolation == 'process'
       - run: script/test/test2annotation.sh ${TESTFILE}
         env:
           TESTFILE: ${{github.workspace}}/test-unit-root-gotest.json
-        if: always()
+        if: always() && matrix.isolation == 'process'
 
       - name: Integration 1
+        if: matrix.isolation == 'process'
         env:
           CGO_ENABLED: 1
           GOTESTSUM_JUNITFILE: ${{github.workspace}}/test-integration-serial-junit.xml
@@ -372,14 +381,15 @@ jobs:
           EXTRA_TESTFLAGS: "-timeout=20m"
         run: mingw32-make.exe integration
       - run: if [ -f *-gotest.json ]; then echo '# Integration 1' >> $GITHUB_STEP_SUMMARY; teststat -markdown *-gotest.json >> $GITHUB_STEP_SUMMARY; fi
-        if: always()
+        if: always() && matrix.isolation == 'process'
       - run: script/test/test2annotation.sh "$TESTFILE"
         env:
           TESTFILE: ${{github.workspace}}/test-integration-serial-gotest.json
-        if: success()
+        if: success() && matrix.isolation == 'process'
 
       # Run the integration suite a second time. See discussion in github.com/containerd/containerd/pull/1759
       - name: Integration 2
+        if: matrix.isolation == 'process'
         env:
           TESTFLAGS_PARALLEL: 1
           EXTRA_TESTFLAGS: "-short"
@@ -388,16 +398,17 @@ jobs:
           GOTESTSUM_JSONFILE: ${{github.workspace}}/test-integration-parallel-gotest.json
         run: mingw32-make.exe integration
       - run: if [ -f *-gotest.json ]; then echo '# Integration 2' >> $GITHUB_STEP_SUMMARY; teststat -markdown *-gotest.json >> $GITHUB_STEP_SUMMARY; fi
-        if: always()
+        if: always() && matrix.isolation == 'process'
       - run: script/test/test2annotation.sh "$TESTFILE"
         env:
           TESTFILE: ${{github.workspace}}/test-integration-parallel-gotest.json
-        if: success()
+        if: success() && matrix.isolation == 'process'
 
       - name: CRI Integration Test
         env:
           TEST_IMAGE_LIST: ${{github.workspace}}/repolist.toml
           CGROUP_DRIVER: ${{ matrix.cgroup_driver }}
+          USE_HYPERV: ${{ matrix.isolation == 'hyperv' && '1' || '0' }}
         run: |
           make cri-integration
 
@@ -407,7 +418,23 @@ jobs:
           CGROUP_DRIVER: ${{ matrix.cgroup_driver }}
         shell: powershell
         run: |
-          Start-Process -FilePath containerd.exe -NoNewWindow -RedirectStandardError true -PassThru
+          $containerd = @{ FilePath = 'containerd.exe'; NoNewWindow = $true; RedirectStandardError = 'true'; PassThru = $true }
+          if ('${{ matrix.isolation }}' -eq 'hyperv')
+          {
+            $config = '${{ github.workspace }}\containerd-hyperv.toml'
+            Set-Content -Path $config -Value @'
+          version = 2
+          [plugins."io.containerd.grpc.v1.cri".containerd]
+            default_runtime_name = "runhcs-wcow-hyperv"
+            [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runhcs-wcow-hyperv]
+              runtime_type = "io.containerd.runhcs.v1"
+              [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runhcs-wcow-hyperv.options]
+                SandboxPlatform = "windows/amd64"
+                SandboxIsolation = 1
+          '@
+            $containerd.ArgumentList = @('--config', $config)
+          }
+          Start-Process @containerd
           get-process | sls containerd
           start-sleep 5
           $skipTests = @(
@@ -427,7 +454,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: TestResults ${{ matrix.os }} ${{ matrix.cgroup_driver }}
+          name: TestResults ${{ matrix.os }} ${{ matrix.cgroup_driver }} ${{ matrix.isolation }}
           path: |
             ${{github.workspace}}/*-junit.xml
             ${{github.workspace}}/*-gotest.json

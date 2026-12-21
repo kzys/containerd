@@ -8,42 +8,13 @@ permissions:
   contents: read
 
 jobs:
-  probe:
-    runs-on: ${{ matrix.os }}
+  acl:
+    runs-on: windows-2025
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-2022, windows-2025]
     defaults:
       run:
         shell: pwsh
     steps:
-      - name: Host
-        run: |
-          Get-CimInstance Win32_Processor | Format-List Name,NumberOfLogicalProcessors,VirtualizationFirmwareEnabled
-          Get-CimInstance Win32_ComputerSystem | Format-List TotalPhysicalMemory,HypervisorPresent
-          Get-ComputerInfo -Property OsName,OsBuildNumber,HyperV* | Format-List
-
-      - name: Plain Hyper-V VM
-        continue-on-error: true
-        run: |
-          New-VM -Name probe -MemoryStartupBytes 512MB -Generation 2 -NoVHD | Out-Null
-          Start-VM -Name probe
-          Start-Sleep 10
-          Get-VM -Name probe | Format-List Name,State,Uptime
-          Stop-VM -Name probe -TurnOff -Force
-          Write-Host "RESULT plain-vm ok"
-
-      - name: Docker Hyper-V
-        continue-on-error: true
-        run: |
-          Start-Service docker
-          foreach ($tag in 'ltsc2022','ltsc2025') {
-            docker run --rm --isolation=hyperv mcr.microsoft.com/windows/nanoserver:$tag cmd /c echo hi
-            Write-Host "RESULT docker-hyperv $tag exit=$LASTEXITCODE"
-          }
-
       - name: containerd release
         run: |
           gh release download v2.4.3 -R containerd/containerd -p 'containerd-2.4.3-windows-amd64.tar.gz' -D $env:RUNNER_TEMP
@@ -52,15 +23,39 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-      - name: ctr run (process and Hyper-V isolation)
+      - name: Bind mounts into a Hyper-V container
         continue-on-error: true
         run: |
           Start-Process -FilePath containerd.exe -ArgumentList '--log-level','debug' -RedirectStandardError "$env:RUNNER_TEMP\containerd.log" -NoNewWindow
           Start-Sleep 5
           $img = 'mcr.microsoft.com/windows/nanoserver:ltsc2022'
           ctr image pull $img | Select-Object -Last 1
-          ctr run --rm $img proc cmd /c echo hi-process
-          Write-Host "RESULT ctr-process exit=$LASTEXITCODE"
-          ctr run --rm --isolated $img hv cmd /c echo hi-hyperv
-          Write-Host "RESULT ctr-hyperv exit=$LASTEXITCODE"
-          Select-String -Path "$env:RUNNER_TEMP\containerd.log" -Pattern 'level=error' | Select-Object -Last 10 | ForEach-Object { $_.Line }
+
+          # A directory with the runner's default ACL.
+          $open = "$env:RUNNER_TEMP\open"
+          New-Item -ItemType Directory -Path $open | Out-Null
+          Set-Content "$open\hello.txt" 'hello-open'
+          # A directory under containerd's root, which only Administrators
+          # and SYSTEM can access.
+          $root = 'C:\ProgramData\containerd\root\probe'
+          New-Item -ItemType Directory -Path $root | Out-Null
+          Set-Content "$root\hello.txt" 'hello-root'
+
+          Write-Host '--- ACLs'
+          icacls 'C:\ProgramData\containerd\root'
+          icacls $open
+          icacls $root
+
+          $n = 0
+          function Probe($label, $dir) {
+            $script:n++
+            ctr run --rm --isolated --mount "type=bind,src=$dir,dst=C:\data,options=rbind:rw" $img "p$script:n" cmd /c type C:\data\hello.txt
+            Write-Host "RESULT $label exit=$LASTEXITCODE"
+          }
+          Probe 'open-dir' $open
+          Probe 'containerd-root-dir' $root
+          icacls $root /grant '*S-1-5-83-0:(OI)(CI)(RX,W)' | Out-Null
+          Probe 'containerd-root-dir+virtual-machines' $root
+
+          Write-Host '--- containerd errors'
+          Select-String -Path "$env:RUNNER_TEMP\containerd.log" -Pattern 'VSMB|level=error' | Select-Object -Last 15 | ForEach-Object { $_.Line }

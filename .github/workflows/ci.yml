@@ -6,6 +6,8 @@ on:
   # Experiment: run on pushes to session branches of the fork.
   push:
     branches: ['claude/**']
+    # Experiment: do not rerun all of CI for the node e2e comparison workflow.
+    paths-ignore: ['.github/workflows/node-e2e-compare.yml', '.github/workflows/ci.yml']
   workflow_dispatch:
   pull_request:
     branches: ['main', 'release/**', 'dev/**']

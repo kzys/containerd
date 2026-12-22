@@ -1,0 +1,199 @@
+# Experiment only (not for upstream): compare how often node e2e specs fail
+# with Kubernetes built from source (current upstream workflow) and with the
+# prebuilt CI binaries of the same commit.
+name: Node E2E comparison
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/node-e2e-compare.yml']
+permissions:
+  contents: read
+
+env:
+  K8S_CI_VERSION: v1.39.0-alpha.0.333+6554a3ac262b52
+  K8S_COMMIT: 6554a3ac262b52
+
+jobs:
+  node-e2e:
+    name: ${{ matrix.variant }} ${{ matrix.attempt }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [source, prebuilt]
+        attempt: [1, 2, 3, 4, 5]
+    steps:
+      - name: Clean up disk space
+        if: matrix.variant == 'source'
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet \
+            /usr/local/graalvm \
+            /usr/local/.ghcup \
+            /usr/local/share/powershell \
+            /usr/local/share/chromium \
+            /usr/local/share/firefox \
+            /usr/local/lib/android \
+            /usr/local/lib/node_modules \
+            /usr/local/share/podman \
+            /usr/local/aws-cli/ \
+            /usr/local/lib/heroku \
+            /usr/local/rustup \
+            /usr/local/cargo \
+            /usr/local/google-cloud-sdk
+          df -h
+
+      - name: Checkout containerd
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: src/github.com/containerd/containerd
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Checkout Kubernetes
+        if: matrix.variant == 'source'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: kubernetes/kubernetes
+          path: src/k8s.io/kubernetes
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Pin Kubernetes commit
+        if: matrix.variant == 'source'
+        working-directory: ./src/k8s.io/kubernetes
+        run: git checkout --detach "${K8S_COMMIT}" && git log -1 --oneline
+
+      - name: Download Kubernetes test binaries
+        if: matrix.variant == 'prebuilt'
+        run: |
+          set -e -x
+          base="https://dl.k8s.io/ci"; version="${K8S_CI_VERSION}"
+          # CI builds are versioned like v1.39.0-alpha.0.291+241d4f5fce8a34.
+          ref="${version}"
+          case "${version}" in *+*) ref="${version##*+}" ;; esac
+          echo "Kubernetes ${version} (${ref})"
+
+          K8S_BIN_DIR="${RUNNER_TEMP}/kubernetes/bin"
+          mkdir -p "${K8S_BIN_DIR}"
+          curl -fsSL "${base}/${version}/kubernetes-test-linux-amd64.tar.gz" \
+            | tar -xz -C "${K8S_BIN_DIR}" --strip-components=3 kubernetes/test/bin/e2e_node.test kubernetes/test/bin/ginkgo
+          # e2e_node.test looks for kubelet next to itself.
+          curl -fsSL "${base}/${version}/kubernetes-node-linux-amd64.tar.gz" \
+            | tar -xz -C "${K8S_BIN_DIR}" --strip-components=3 kubernetes/node/bin/kubelet
+          curl -fsSL -o "${RUNNER_TEMP}/kubernetes/default-kubelet-config.yaml" \
+            "https://raw.githubusercontent.com/kubernetes/kubernetes/${ref}/test/e2e_node/jenkins/default-kubelet-config.yaml"
+          echo "K8S_BIN_DIR=${K8S_BIN_DIR}" >> "$GITHUB_ENV"
+          echo "K8S_KUBELET_CONFIG=${RUNNER_TEMP}/kubernetes/default-kubelet-config.yaml" >> "$GITHUB_ENV"
+          "${K8S_BIN_DIR}/kubelet" --version
+
+      - name: Install Go
+        uses: ./src/github.com/containerd/containerd/.github/actions/install-go
+
+      - name: Set Up Environment
+        run: |
+          set -e -x
+          # Disable swap to allow kubelet to start.
+          sudo swapoff -a
+          sudo apt-get update
+          sudo apt-get install -y gperf build-essential pkg-config
+          echo "GOPATH=${{ github.workspace }}" >> $GITHUB_ENV
+          echo "${{ github.workspace }}/bin" >> $GITHUB_PATH
+
+      - name: Install criu
+        run: |
+          sudo add-apt-repository -y ppa:criu/ppa
+          sudo apt-get update
+          sudo apt-get install -y criu
+
+      - name: Build and Install containerd
+        working-directory: ./src/github.com/containerd/containerd
+        run: |
+          set -e -x
+          script/setup/install-seccomp
+          script/setup/install-runc
+          script/setup/install-cni $(grep containernetworking/plugins go.mod | awk '{print $2}')
+          make binaries GO_BUILD_FLAGS="-mod=vendor"
+          sudo make install
+
+      - name: Configure and Start containerd
+        run: |
+          set -e -x
+          # Stop and disable pre-existing containerd service to ensure a clean state.
+          if sudo systemctl is-active --quiet containerd; then
+            sudo systemctl stop containerd
+          fi
+          if sudo systemctl is-enabled --quiet containerd; then
+            sudo systemctl disable containerd
+          fi
+
+          sudo mkdir -p /etc/containerd
+          sudo tee /etc/containerd/config.toml > /dev/null <<EOF
+          version = 2
+          required_plugins = ["io.containerd.grpc.v1.cri"]
+          [plugins."io.containerd.grpc.v1.cri".containerd]
+            default_runtime_name = "runc"
+          [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runc]
+            runtime_type = "io.containerd.runc.v2"
+          [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runc.options]
+            # Ensure containerd uses the runc binary installed from source.
+            BinaryName = "/usr/local/sbin/runc"
+            SystemdCgroup = true
+          # Required for certain node e2e tests.
+          [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.test-handler]
+            runtime_type = "io.containerd.runc.v2"
+          [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.test-handler.options]
+            # Ensure containerd uses the runc binary installed from source.
+            BinaryName = "/usr/local/sbin/runc"
+            SystemdCgroup = true
+          EOF
+
+          sudo cp ./src/github.com/containerd/containerd/containerd.service /etc/systemd/system/
+          sudo systemctl daemon-reload
+          sudo systemctl start containerd
+
+          # Wait and verify the daemon is ready.
+          sleep 5
+          sudo ctr version
+
+      # Same invocation as `make test-e2e-node` in Kubernetes (hack/make-rules/test-e2e-node.sh
+      # and test/e2e_node/runner/local/run_local.go), minus the build.
+      - name: Run Node E2E Tests
+        if: matrix.variant == 'source'
+        working-directory: ./src/k8s.io/kubernetes
+        run: |
+          sudo make test-e2e-node \
+            FOCUS='\[NodeConformance\]|\[Feature:.+\]|\[Feature\]' \
+            SKIP='\[Flaky\]|\[Slow\]|\[Serial\]|\[Feature:UserNamespacesSupport\]|\[Feature:PodLifecycleSleepActionAllowZero\]|\[Feature:UserNamespacesPodSecurityStandards\]|\[Feature:KubeletCredentialProviders\]|\[Feature:LockContention\]|\[Feature:SCTPConnectivity\]|\[Alpha\]' \
+            TEST_ARGS='--feature-gates=PodAndContainerStatsFromCRI=true --kubelet-flags="--cgroup-driver=systemd --cgroups-per-qos=true --cgroup-root=/ --runtime-cgroups=/system.slice/containerd.service --feature-gates=PodAndContainerStatsFromCRI=true"'
+
+      - name: Run Node E2E Tests
+        if: matrix.variant == 'prebuilt'
+        run: |
+          set -x
+          artifacts="/tmp/_artifacts/$(date +%y%m%dT%H%M%S)"
+          sudo mkdir -p "${artifacts}"
+          sudo "${K8S_BIN_DIR}/ginkgo" -timeout=24h -nodes=8 \
+            -focus='\[NodeConformance\]|\[Feature:.+\]|\[Feature\]' \
+            -skip='\[Flaky\]|\[Slow\]|\[Serial\]|\[Feature:UserNamespacesSupport\]|\[Feature:PodLifecycleSleepActionAllowZero\]|\[Feature:UserNamespacesPodSecurityStandards\]|\[Feature:KubeletCredentialProviders\]|\[Feature:LockContention\]|\[Feature:SCTPConnectivity\]|\[Alpha\]' \
+            "${K8S_BIN_DIR}/e2e_node.test" -- \
+            --v 4 --report-dir="${artifacts}" --node-name "$(hostname)" \
+            --kubelet-flags="--cluster-domain=cluster.local" --dns-domain="cluster.local" \
+            --prepull-images=false \
+            --container-runtime-endpoint=unix:///run/containerd/containerd.sock \
+            --feature-gates=PodAndContainerStatsFromCRI=true \
+            --kubelet-flags="--cgroup-driver=systemd --cgroups-per-qos=true --cgroup-root=/ --runtime-cgroups=/system.slice/containerd.service --feature-gates=PodAndContainerStatsFromCRI=true" \
+            --runtime-config= \
+            --kubelet-config-file="${K8S_KUBELET_CONFIG}"
+
+      - name: Failed specs
+        if: always()
+        run: |
+          sudo find /tmp/_artifacts -name 'junit*.xml' -exec cat {} + > junit-all.xml 2>/dev/null || true
+          python3 - <<'PY'
+          import re
+          s = open('junit-all.xml', errors='replace').read()
+          for m in re.finditer(r'<testcase name="([^"]*)"[^>]*>\s*<failure', s):
+              print('FAILED SPEC:', m.group(1))
+          PY

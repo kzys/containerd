@@ -59,26 +59,48 @@ type setupUpgradeVerifyCase func(*testing.T, int, *remote.RuntimeService, *remot
 
 // TODO: Support Windows
 func TestUpgrade(t *testing.T) {
-	for _, version := range []string{"2.3", "2.4"} {
-		t.Run(version, func(t *testing.T) {
-			previousReleaseBinDir := t.TempDir()
-			downloadPreviousLatestReleaseBinary(t, version, previousReleaseBinDir)
-			t.Run("recover", runUpgradeTestCase(previousReleaseBinDir, shouldRecoverAllThePodsAfterUpgrade))
-			t.Run("exec", runUpgradeTestCase(previousReleaseBinDir, execToExistingContainer))
-			t.Run("manipulate", runUpgradeTestCase(previousReleaseBinDir, shouldManipulateContainersInPodAfterUpgrade))
+	versions := []string{"2.3", "2.4"}
 
-			t.Run("recover-images", runUpgradeTestCase(previousReleaseBinDir, shouldRecoverExistingImages))
-			t.Run("metrics", runUpgradeTestCase(previousReleaseBinDir, shouldParseMetricDataCorrectly))
+	// Get everything from the network here, so that the cases below don't
+	// depend on it.
+	const (
+		retryTimeout  = 10 * time.Minute
+		retryInterval = 5 * time.Second
+	)
+	imageArchive := filepath.Join(t.TempDir(), "images.tar")
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+		defer cancel()
+		require.NoError(c, saveImages(ctx, containerdClient, imagesForUpgradeTest(), imageArchive))
+	}, retryTimeout, retryInterval)
+	binDirs := make(map[string]string, len(versions))
+	for _, version := range versions {
+		binDirs[version] = t.TempDir()
+		require.EventuallyWithT(t, func(c *assert.CollectT) {
+			downloadPreviousLatestReleaseBinary(c, version, binDirs[version])
+		}, retryTimeout, retryInterval)
+	}
+
+	for _, version := range versions {
+		t.Run(version, func(t *testing.T) {
+			previousReleaseBinDir := binDirs[version]
+			t.Run("recover", runUpgradeTestCase(previousReleaseBinDir, imageArchive, shouldRecoverAllThePodsAfterUpgrade))
+			t.Run("exec", runUpgradeTestCase(previousReleaseBinDir, imageArchive, execToExistingContainer))
+			t.Run("manipulate", runUpgradeTestCase(previousReleaseBinDir, imageArchive, shouldManipulateContainersInPodAfterUpgrade))
+
+			t.Run("recover-images", runUpgradeTestCase(previousReleaseBinDir, imageArchive, shouldRecoverExistingImages))
+			t.Run("metrics", runUpgradeTestCase(previousReleaseBinDir, imageArchive, shouldParseMetricDataCorrectly))
 
 			t.Run("kill-shim-before-delete-task",
-				runUpgradeTestCase(previousReleaseBinDir,
-					shouldHandleShimExitStatusAfterUpgrade(previousReleaseBinDir, version)))
+				runUpgradeTestCase(previousReleaseBinDir, imageArchive,
+					shouldHandleShimExitStatusAfterUpgrade(previousReleaseBinDir, imageArchive, version)))
 		})
 	}
 }
 
 func runUpgradeTestCase(
 	previousReleaseBinDir string,
+	imageArchive string,
 	setupUpgradeVerifyCase func(*testing.T, int, *remote.RuntimeService, *remote.ImageService) ([]upgradeVerifyCaseFunc, beforeUpgradeHookFunc),
 ) func(t *testing.T) {
 	return func(t *testing.T) {
@@ -102,9 +124,15 @@ func runUpgradeTestCase(
 			}
 		})
 
+		rSvc, iSvc := newCRIRuntimeService(t, ctrd.Address()), newCRIImageService(t, ctrd.Address())
+
+		t.Log("Import images into the previous release's containerd")
+		client := newUpgradeContainerdClient(t, rSvc, k8sNamespace)
+		require.NoError(t, importImages(t.Context(), client, imageArchive))
+		require.NoError(t, waitForCRIImages(t.Context(), iSvc, imagesForUpgradeTest()))
+
 		t.Log("Prepare pods for current release")
-		upgradeCaseFuncs, hookFunc := setupUpgradeVerifyCase(t, taskVersion,
-			newCRIRuntimeService(t, ctrd.Address()), newCRIImageService(t, ctrd.Address()))
+		upgradeCaseFuncs, hookFunc := setupUpgradeVerifyCase(t, taskVersion, rSvc, iSvc)
 		needToCleanup = false
 
 		t.Log("Gracefully stop previous release's containerd process")
@@ -144,11 +172,9 @@ func runUpgradeTestCase(
 }
 
 func shouldRecoverAllThePodsAfterUpgrade(t *testing.T, taskVersion int,
-	rSvc *remote.RuntimeService, iSvc *remote.ImageService) ([]upgradeVerifyCaseFunc, beforeUpgradeHookFunc) {
+	rSvc *remote.RuntimeService, _ *remote.ImageService) ([]upgradeVerifyCaseFunc, beforeUpgradeHookFunc) {
 
 	var busyboxImage = images.Get(images.BusyBox)
-
-	pullImagesByCRI(t, iSvc, busyboxImage)
 
 	firstPodCtx := newPodTCtx(t, rSvc, "running-pod", "sandbox")
 
@@ -254,11 +280,9 @@ func shouldRecoverAllThePodsAfterUpgrade(t *testing.T, taskVersion int,
 }
 
 func execToExistingContainer(t *testing.T, _ int,
-	rSvc *remote.RuntimeService, iSvc *remote.ImageService) ([]upgradeVerifyCaseFunc, beforeUpgradeHookFunc) {
+	rSvc *remote.RuntimeService, _ *remote.ImageService) ([]upgradeVerifyCaseFunc, beforeUpgradeHookFunc) {
 
 	var busyboxImage = images.Get(images.BusyBox)
-
-	pullImagesByCRI(t, iSvc, busyboxImage)
 
 	podLogDir := t.TempDir()
 	podCtx := newPodTCtx(t, rSvc, "running", "sandbox", WithPodLogDirectory(podLogDir))
@@ -320,12 +344,10 @@ func getFileSize(t *testing.T, filePath string) int64 {
 }
 
 func shouldManipulateContainersInPodAfterUpgrade(t *testing.T, _ int,
-	rSvc *remote.RuntimeService, iSvc *remote.ImageService) ([]upgradeVerifyCaseFunc, beforeUpgradeHookFunc) {
+	rSvc *remote.RuntimeService, _ *remote.ImageService) ([]upgradeVerifyCaseFunc, beforeUpgradeHookFunc) {
 	shimConns := []shimConn{}
 
 	var busyboxImage = images.Get(images.BusyBox)
-
-	pullImagesByCRI(t, iSvc, busyboxImage)
 
 	podCtx := newPodTCtx(t, rSvc, "running-pod", "sandbox")
 
@@ -445,20 +467,25 @@ func shouldManipulateContainersInPodAfterUpgrade(t *testing.T, _ int,
 func shouldRecoverExistingImages(t *testing.T, _ int,
 	_ *remote.RuntimeService, iSvc *remote.ImageService) ([]upgradeVerifyCaseFunc, beforeUpgradeHookFunc) {
 
-	images := []string{images.Get(images.BusyBox), images.Get(images.Alpine)}
-	expectedRefs := pullImagesByCRI(t, iSvc, images...)
+	images := imagesForUpgradeTest()
+	expectedIDs := make([]string, 0, len(images))
+	for _, img := range images {
+		gotImg, err := iSvc.ImageStatus(&criruntime.ImageSpec{Image: img})
+		require.NoError(t, err)
+		expectedIDs = append(expectedIDs, gotImg.Id)
+	}
 
 	verifyFunc := func(t *testing.T, _ *remote.RuntimeService, iSvc *remote.ImageService) {
 		t.Log("List all images")
 		res, err := iSvc.ListImages(nil)
 		require.NoError(t, err)
-		require.Len(t, res, 2)
+		require.Len(t, res, len(images))
 
 		for idx, img := range images {
 			t.Logf("Check image %s status", img)
 			gotImg, err := iSvc.ImageStatus(&criruntime.ImageSpec{Image: img})
 			require.NoError(t, err)
-			require.Equal(t, expectedRefs[idx], gotImg.Id)
+			require.Equal(t, expectedIDs[idx], gotImg.Id)
 		}
 	}
 	return []upgradeVerifyCaseFunc{verifyFunc}, nil
@@ -467,11 +494,9 @@ func shouldRecoverExistingImages(t *testing.T, _ int,
 // shouldParseMetricDataCorrectly is to check new release containerd can parse
 // metric data from existing shim created by previous release.
 func shouldParseMetricDataCorrectly(t *testing.T, _ int,
-	rSvc *remote.RuntimeService, iSvc *remote.ImageService) ([]upgradeVerifyCaseFunc, beforeUpgradeHookFunc) {
+	rSvc *remote.RuntimeService, _ *remote.ImageService) ([]upgradeVerifyCaseFunc, beforeUpgradeHookFunc) {
 
 	imageName := images.Get(images.BusyBox)
-	pullImagesByCRI(t, iSvc, imageName)
-
 	scriptVolume := t.TempDir()
 	scriptInHost := filepath.Join(scriptVolume, "run.sh")
 
@@ -761,11 +786,14 @@ func previousReleaseCtrdConfig(previousReleaseBinDir string) []byte {
 	return fmt.Appendf(nil, `
 version = 3
 
+[plugins."io.containerd.cri.v1.images".pinned_images]
+  sandbox = "%s"
+
 [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runc]
   runtime_type = "io.containerd.runc.v2"
   runtime_path = "%s/bin/containerd-shim-runc-v2"
 `,
-		previousReleaseBinDir)
+		images.Get(images.Pause), previousReleaseBinDir)
 }
 
 // newCRIRuntimeService returns a CRI runtime client based on the grpc address.

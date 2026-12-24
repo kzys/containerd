@@ -19,22 +19,110 @@ package integration
 import (
 	"compress/gzip"
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
+	"os"
 	"os/exec"
 	"runtime"
 	"strings"
-	"testing"
+	"time"
 
+	"github.com/containerd/platforms"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/mod/semver"
+	criruntime "k8s.io/cri-api/pkg/apis/runtime/v1"
 
+	containerd "github.com/containerd/containerd/v2/client"
+	containerdimages "github.com/containerd/containerd/v2/core/images"
+	imagearchive "github.com/containerd/containerd/v2/core/images/archive"
+	"github.com/containerd/containerd/v2/integration/chaos/utils"
+	"github.com/containerd/containerd/v2/integration/images"
+	"github.com/containerd/containerd/v2/integration/remote"
 	"github.com/containerd/containerd/v2/pkg/archive"
+	"github.com/containerd/containerd/v2/pkg/namespaces"
 )
+
+// imagesForUpgradeTest returns the images that TestUpgrade needs.
+func imagesForUpgradeTest() []string {
+	return []string{
+		images.Get(images.BusyBox),
+		images.Get(images.Alpine),
+		images.Get(images.Pause),
+	}
+}
+
+// saveImages downloads images and saves them to a tar archive.
+func saveImages(ctx context.Context, client *containerd.Client, refs []string, archivePath string) (retErr error) {
+	// Don't use CRI's namespace, where the images would be visible to other tests.
+	ctx = namespaces.WithNamespace(ctx, "upgrade-test")
+	store := client.ImageService()
+
+	// Fetch gets all platforms by default.
+	platform := platforms.Default()
+
+	exportOpts := []imagearchive.ExportOpt{imagearchive.WithPlatform(platform)}
+	for _, ref := range refs {
+		if _, err := client.Fetch(ctx, ref, containerd.WithPlatformMatcher(platform)); err != nil {
+			return fmt.Errorf("failed to download image %s: %w", ref, err)
+		}
+		defer func() {
+			err := store.Delete(context.WithoutCancel(ctx), ref, containerdimages.SynchronousDelete())
+			retErr = errors.Join(retErr, err)
+		}()
+		exportOpts = append(exportOpts, imagearchive.WithImage(store, ref))
+	}
+
+	f, err := os.Create(archivePath)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	return client.Export(ctx, f, exportOpts...)
+}
+
+// importImages imports and unpacks the images in a tar archive
+// into the client's default namespace.
+func importImages(ctx context.Context, client *containerd.Client, archivePath string) error {
+	f, err := os.Open(archivePath)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+
+	imgs, err := client.Import(ctx, f)
+	if err != nil {
+		return fmt.Errorf("failed to import %s: %w", archivePath, err)
+	}
+	for _, img := range imgs {
+		if err := containerd.NewImage(client, img).Unpack(ctx, ""); err != nil {
+			return fmt.Errorf("failed to unpack image %s: %w", img.Name, err)
+		}
+	}
+	return nil
+}
+
+// waitForCRIImages waits until CRI lists imported images. Importing them is
+// synchronous, but CRI keeps its own list, which it updates from containerd's
+// image events.
+func waitForCRIImages(ctx context.Context, svc *remote.ImageService, refs []string) error {
+	return utils.Retry(ctx, 100*time.Millisecond, 10*time.Second, func(context.Context) error {
+		for _, ref := range refs {
+			img, err := svc.ImageStatus(&criruntime.ImageSpec{Image: ref})
+			if err != nil {
+				return err
+			}
+			if img == nil {
+				return fmt.Errorf("image %s is not in CRI", ref)
+			}
+		}
+		return nil
+	})
+}
 
 // downloadPreviousLatestReleaseBinary downloads the latest version of previous
 // release into the target dir.
-func downloadPreviousLatestReleaseBinary(t *testing.T, version, targetDir string) {
+func downloadPreviousLatestReleaseBinary(t require.TestingT, version, targetDir string) {
 	ver := previousReleaseVersion(t, version)
 
 	downloadReleaseBinary(t, targetDir, ver)
@@ -46,7 +134,7 @@ func downloadPreviousLatestReleaseBinary(t *testing.T, version, targetDir string
 // the dynamically linked containerd needs GLIBC_2.32 and GLIBC_2.34, which the
 // EL8 hosts kept in the VM integration matrix for their old glibc cannot
 // provide. The static build has no libc dependency and runs everywhere.
-func downloadReleaseBinary(t *testing.T, targetDir string, ver string) {
+func downloadReleaseBinary(t require.TestingT, targetDir string, ver string) {
 	targetURL := fmt.Sprintf("https://github.com/containerd/containerd/releases/download/%s/containerd-static-%s-linux-%s.tar.gz",
 		ver, strings.TrimPrefix(ver, "v"), runtime.GOARCH,
 	)
@@ -66,7 +154,7 @@ func downloadReleaseBinary(t *testing.T, targetDir string, ver string) {
 }
 
 // previousReleaseVersion returns the latest version of previous release.
-func previousReleaseVersion(t *testing.T, version string) string {
+func previousReleaseVersion(t require.TestingT, version string) string {
 	tags := gitLsRemoteCtrdTags(t, fmt.Sprintf("refs/tags/v%s.*", version))
 	require.True(t, len(tags) >= 1)
 
@@ -76,11 +164,9 @@ func previousReleaseVersion(t *testing.T, version string) string {
 }
 
 // gitLsRemoteTags lists containerd tags based on pattern.
-func gitLsRemoteCtrdTags(t *testing.T, pattern string) (_tags []string) {
+func gitLsRemoteCtrdTags(t require.TestingT, pattern string) (_tags []string) {
 	cmd := exec.Command("git", "ls-remote", "--tags", "--exit-code",
 		"https://github.com/containerd/containerd.git", pattern)
-
-	t.Logf("Running %s", cmd.String())
 
 	out, err := cmd.CombinedOutput()
 	require.NoError(t, err, "failed to list tags by pattern %s: %s", pattern, string(out))

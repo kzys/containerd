@@ -42,7 +42,7 @@ import (
 	"github.com/containerd/containerd/v2/plugins"
 )
 
-func shouldHandleShimExitStatusAfterUpgrade(previousReleaseBinDir, previousVersion string) setupUpgradeVerifyCase {
+func shouldHandleShimExitStatusAfterUpgrade(previousReleaseBinDir, imageArchive, previousVersion string) setupUpgradeVerifyCase {
 	const (
 		shimExitStatus          uint32 = 42
 		shimExitStatusNamespace        = "kill-shim-before-delete-task"
@@ -62,7 +62,8 @@ func shouldHandleShimExitStatusAfterUpgrade(previousReleaseBinDir, previousVersi
 		client := newUpgradeContainerdClient(t, rSvc, shimExitStatusNamespace)
 		ctx := t.Context()
 
-		image, err := client.Pull(ctx, images.Get(images.BusyBox), containerd.WithPullUnpack)
+		require.NoError(t, importImages(ctx, client, imageArchive))
+		image, err := client.GetImage(ctx, images.Get(images.BusyBox))
 		require.NoError(t, err)
 
 		const id = "old-shim-exit-status"
